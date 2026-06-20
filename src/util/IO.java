@@ -1,0 +1,46 @@
+package util;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+public class IO {
+    public enum Type {
+        TOKEN("token"),
+        AST("ast"),
+        IR("ir"),
+        LOG("log"),
+        REPORT("report");
+
+        private final String directory;
+
+        Type(String directory) {
+            this.directory = directory;
+        }
+
+        public String directory() {
+            return directory;
+        }
+    }
+
+    public static void write(Path path, String content) throws IOException {
+        Path target = path.isAbsolute()
+                ? path.normalize()
+                : Paths.get("output").resolve(path).normalize();
+        Files.createDirectories(target.getParent());
+        Files.writeString(target, content, StandardCharsets.UTF_8);
+    }
+
+    public static void write(IO.Type type, String content) throws IOException {
+        Path outputRoot = Paths.get("output");
+        Path typeDir = outputRoot.resolve(type.directory());
+        Files.createDirectories(typeDir);
+        String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        Path target = typeDir.resolve(type.directory() + "_" + time + ".txt");
+        Files.writeString(target, content, StandardCharsets.UTF_8);
+    }
+}
