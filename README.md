@@ -1,92 +1,243 @@
-# Compiler2026-T2026100062011278
+# SysY 词法分析
 
+## 1. 目的与适用范围
+本规范适用于：
+- `SysY2022` 基线语言
+- 当前项目中采用的 `name + type + lineId` token 数据结构
+- 后续 `Parser`、`Sema`、调试输出、单元测试所依赖的统一词法约定
 
+---
 
-## Getting started
+## 2. Token 数据结构
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+### 2.1 字段定义
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| 字段名 | 类型 | 含义 |
+|---|---|---|
+| `name` | `string` | token 对应的原始词素文本 |
+| `type` | `TokenType` | token 类型 |
+| `lineId` | `int` | token 起始位置所在行号 |
 
-## Add your files
+### 2.2 约束
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+1. `lineId` 必须从 **1** 开始计数。
+2. `name` 必须保留源码中的原始文本，不做语义层重写。
+3. 数字字面量的正负号不属于字面量本体；例如 `-123` 必须拆为：
+    - `name="-", type=MINUS`
+    - `name="123", type=INTCONST`
 
+---
+
+## 3 TokenType 对照表
+
+| `name` 示例  | `type`         | 说明       |
+|------------|----------------|----------|
+| `const`    | `CONSTTK`      | 关键字      |
+| `int`      | `INTTK`        | 关键字      |
+| `float`    | `FLOATTK`      | 关键字      |
+| `void`     | `VOIDTK`       | 关键字      |
+| `if`       | `IFTK`         | 关键字      |
+| `else`     | `ELSETK`       | 关键字      |
+| `while`    | `WHILETK`      | 关键字      |
+| `break`    | `BREAKTK`      | 关键字      |
+| `continue` | `CONTINUETK`   | 关键字      |
+| `return`   | `RETURNTK`     | 关键字      |
+| `main`     | `INDENT`       | 标识符      |
+| `123`      | `INTCONST`     | 整数常量     |
+| `0x10`     | `INTCONST`     | 十六进制整数常量 |
+| `1.25`     | `FLOATCONST`   | 十进制浮点常量  |
+| `0x1.fp+3` | `FLOATCONST`   | 十六进制浮点常量 |
+| `"hello"`  | `STRINGCONST`  | 字符串常量    |
+| `=`        | `ASSIGN`       | 赋值符      |
+| `+`        | `PLUS`         | 加号       |
+| `-`        | `MINUS`        | 减号       |
+| `*`        | `MUL`          | 乘号       |
+| `/`        | `DIV`          | 除号       |
+| `%`        | `MOD`          | 取模       |
+| `==`       | `EQ`           | 相等比较     |
+| `!=`       | `NE`           | 不等比较     |
+| `<`        | `LT`           | 小于       |
+| `>`        | `GT`           | 大于       |
+| `<=`       | `LE`           | 小于等于     |
+| `>=`       | `GE`           | 大于等于     |
+| `!`        | `NOT`          | 逻辑非      |
+| `&&`       | `LAND`         | 逻辑与      |
+| `\|\|`     | `LOR`          | 逻辑或      |
+| `(`        | `LPARENT`      | 左圆括号     |
+| `)`        | `RPARENT`      | 右圆括号     |
+| `{`        | `LBRACE`       | 左花括号     |
+| `}`        | `RBRACE`       | 右花括号     |
+| `[`        | `LBRACKET`     | 左方括号     |
+| `]`        | `RBRACKET`     | 右方括号     |
+| `,`        | `COMMA`        | 逗号       |
+| `;`        | `SEMICN`       | 分号       |
+---
+
+## 4. 标识符与关键字规则
+
+### 4.1 标识符文法
+
+```ebnf
+Ident      -> IdentStart { IdentStart | Digit }
+IdentStart -> '_' | Letter
+Letter     -> 'A'..'Z' | 'a'..'z'
+Digit      -> '0'..'9'
 ```
-cd existing_repo
-git remote add origin https://gitlab.eduxiji.net/T2026100062011278/compiler2026-t2026100062011278.git
-git branch -M main
-git push -uf origin main
+
+### 4.2 约束
+
+1. 标识符首字符必须是字母或下划线 `_`。
+2. 标识符后续字符可以是字母、下划线、数字。
+3. 关键字优先级高于普通标识符；即先按标识符扫描，再查关键字表决定 `type`。
+
+### 4.3 示例
+
+| 源文本 | 结果 |
+|---|---|
+| `abc` | `IDENT` |
+| `_x` | `IDENT` |
+| `while` | `WHILE` |
+| `1abc` | 非法 |
+
+---
+
+## 5. 空白与注释规则
+
+## 5.1 空白字符
+
+下列字符应作为空白跳过：
+
+- 空格 `' '`
+- 制表符 `\t`
+- 回车 `\r`
+- 换行 `\n`
+
+### 5.1.1 行号更新规则
+
+- 遇到换行 `\n` 时，`lineId` 必须加 1。
+- token 的 `lineId` 必须记录该 token **起始位置**所在的行号。
+
+---
+
+## 5.2 注释
+
+### 5.2.1 单行注释
+
+```text
+// ... 到行末
 ```
 
-## Integrate with your tools
+### 5.2.2 多行注释
 
-- [ ] [Set up project integrations](https://gitlab.eduxiji.net/T2026100062011278/compiler2026-t2026100062011278/-/settings/integrations)
+```text
+/* ... */
+```
 
-## Collaborate with your team
+### 5.2.3 约束
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+1. 注释内容不生成 token。
+2. 多行注释中的换行必须参与 `lineId` 更新。
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## 6. 整数常量规则
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## 6.1 文法
 
-***
+```ebnf
+IntConst           -> DecimalConst | OctalConst | HexadecimalConst
+DecimalConst       -> NonZeroDigit { Digit }
+OctalConst         -> '0' { OctalDigit }
+HexadecimalConst   -> HexadecimalPrefix HexadecimalDigit { HexadecimalDigit }
+HexadecimalPrefix  -> '0x' | '0X'
+NonZeroDigit       -> '1'..'9'
+OctalDigit         -> '0'..'7'
+HexadecimalDigit   -> Digit | 'a'..'f' | 'A'..'F'
+```
 
-# Editing this README
+## 6.2 分类规则
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### 6.2.1 十进制整数
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+示例：
 
-## Name
-Choose a self-explaining name for your project.
+```text
+1
+12
+123456
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+### 6.2.2 八进制整数
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+示例：
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```text
+0
+07
+0123
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### 6.2.3 十六进制整数
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+示例：
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```text
+0x1
+0X10
+0xff
+0xABC
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## 7. 浮点常量规则
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## 7.1 文法
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```ebnf
+FloatConst            -> DecimalFloatConst | HexFloatConst
+DecimalFloatConst     -> FractionalConst [ ExponentPart ]
+                       | DigitSequence ExponentPart
+FractionalConst       -> DigitSequence '.' [ DigitSequence ]
+                       | '.' DigitSequence
+ExponentPart          -> ('e' | 'E') [ Sign ] DigitSequence
+HexFloatConst         -> HexadecimalPrefix HexFractionalConst BinaryExponentPart
+                       | HexadecimalPrefix HexDigitSequence BinaryExponentPart
+HexFractionalConst    -> HexDigitSequence '.' [ HexDigitSequence ]
+                       | '.' HexDigitSequence
+BinaryExponentPart    -> ('p' | 'P') [ Sign ] DigitSequence
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## 7.2 分类规则
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### 7.2.1 十进制浮点数
 
-## License
-For open source projects, say how it is licensed.
+```text
+1.0
+.5
+1.
+1e3
+1E3
+1.25e-2
+3.e+7
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### 7.2.2 十六进制浮点数
+
+```text
+0x1.fp+3
+0x1.0p-1
+0x10p4
+```
+---
+
+## 8. 最终返回值
+词法分析最终会返回一个 TokenStream 类，里面按输入顺序记录了所有解析出来的 tokens。
+
+TokenStream 向外部提供了 `curToken()`, `peek(int offset)`, `nextToken()` 方法，方便语义分析进行调用。同时调用 toString() 方法可以进行调试，输出格式为 `<name> <type> <lineId>`。
+
+----
+
+## 9. 备注
+1. 我们只做词法分析，".5" 这种字符串在词法分析阶段也并不知道它的值。
+2. 在对常量进行词法分析时的判断较为简略，如果其是数字，字母，“.”其中之一就加入常量字符串。在遇到对应的 "e", "p" 之后再判断有没有加减号。
+3. 在字符串常量中似乎只会出现普通字符和格式字符，似乎并没有**转义字符**，所以实现上也比较简略。
+4. 尚未增加错误处理功能。 
