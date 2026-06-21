@@ -14,7 +14,8 @@ public class IO {
         AST("ast"),
         IR("ir"),
         LOG("log"),
-        REPORT("report");
+        REPORT("report"),
+        ERROR("error");
 
         private final String directory;
 

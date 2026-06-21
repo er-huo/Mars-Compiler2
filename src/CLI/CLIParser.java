@@ -19,6 +19,7 @@ public class CLIParser {
         boolean dumpTarget = Global.DEFAULT_DUMP_TARGET;
         boolean dumpLog = Global.DEFAULT_DUMP_LOG;
         boolean dumpReport = Global.DEFAULT_DUMP_REPORT;
+        boolean dumpError = Global.DEFAULT_DUMP_ERROR;
 
         List<String> freeArgs = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
@@ -34,6 +35,7 @@ public class CLIParser {
                 case "-ir", "--dump-ir" -> dumpIR = true;
                 case "-lg", "--dump-log" -> dumpLog = true;
                 case "-rp", "--dump-report" -> dumpReport = true;
+                case "-e", "--dump-error" -> dumpError = true;
                 case "-o" -> {
                     if (i + 1 >= args.length) {
                         throw new IllegalArgumentException("missing output path after -o");
@@ -71,7 +73,8 @@ public class CLIParser {
                 dumpIR,
                 dumpTarget,
                 dumpLog,
-                dumpReport
+                dumpReport,
+                dumpError
         );
     }
 

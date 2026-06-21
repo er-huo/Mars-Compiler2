@@ -12,7 +12,8 @@ public record CompileOptions(
         Boolean dumpIR,
         Boolean dumpTarget,
         Boolean dumpLog,
-        Boolean dumpReport
+        Boolean dumpReport,
+        Boolean dumpError
 
 ) {
 
