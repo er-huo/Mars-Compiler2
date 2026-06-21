@@ -13,7 +13,7 @@ public record CompileOptions(
         Boolean dumpTarget,
         Boolean dumpLog,
         Boolean dumpReport,
-        Boolean dumpDiagnose
+        Boolean dumpError
 
 ) {
 

@@ -13,6 +13,7 @@
 - “-ir”：中间代码打印开关，输出ir，输出文件在output/ir/下
 - “-lg”： 运行日志，输出在output/log/下
 - “-rp”： 编译报告，输出在output/report/下
+- “-e”：错误报告，输出在output/error/下
 
 ## CompileOptions
 保存CLI配置，具体
@@ -26,12 +27,14 @@
 - **dumpTarget**: `Boolean` 【打印目标代码】
 - **dumpLog**: `Boolean` 【打印日志】
 - **dumpReport**: `Boolean` 【打印报告】
+- **dumpError**: `Boolean` 【打印错误信息】
 
 ## CompileSession
 编译环境的单词对话，保存上下文，统一传递，包含如下：
 - CompileOptions
 - CompileLog
 - CompileReport
+- CompileDiagnose
 
 ## CompileLog
 编译运行日志
@@ -40,6 +43,11 @@
 
 ## CompileReport
 编译报告（暂未实现 TODO）
+
+## CompileDiagnose
+编译错误记录
+- 提供error(Error.Type type, String info, int line)方法，记录错误，同时调用log打印到控制台
+- 提供dump()方法，调用IOIO直接输出日志文件到output/error/下
 
 ## OptLevel
 记录优化等级，当前包含
