@@ -1,5 +1,6 @@
 package CLI;
 
+import frontend.FrontEnd;
 import util.IO;
 
 import java.io.IOException;
@@ -9,10 +10,13 @@ import java.nio.file.Files;
 public class CompileDriver {
     private final CLIParser parser = CLIParser.getInstance();
     private CompileSession session;
+    private FrontEnd frontEnd;
 
     public void run(String[] args) throws IOException {
         CompileOptions options = parser.parse(args);
-        this.session = new CompileSession(options);
+        session = new CompileSession(options);
+        frontEnd = new FrontEnd(session);
+        frontEnd.run();
 
     }
 

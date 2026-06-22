@@ -55,3 +55,9 @@
 - O1
 - O2
 具体优化等级包含内容 TODO
+
+## End
+- 所有端的父类，提供run()方法开始，但是只在permit情况下允许运行
+- **所有子类需要重写work()方法运行**
+- 调用setPermit()设置permit参数
+- start/finish 会统一打印阶段名；finish 还会附带本次 `End` 的运行耗时
