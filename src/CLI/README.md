@@ -14,6 +14,7 @@
 - “-lg”： 运行日志，输出在output/log/下
 - “-rp”： 编译报告，输出在output/report/下
 - “-e”：错误报告，输出在output/error/下
+- “-test”：测试模式开关，打开后中间输出写到test/对应子目录，文件名使用输入文件名（去后缀）加`.txt`
 
 ## CompileOptions
 保存CLI配置，具体
@@ -28,6 +29,7 @@
 - **dumpLog**: `Boolean` 【打印日志】
 - **dumpReport**: `Boolean` 【打印报告】
 - **dumpError**: `Boolean` 【打印错误信息】
+- **testMode**: `Boolean` 【测试模式开关】
 
 ## CompileSession
 编译环境的单词对话，保存上下文，统一传递，包含如下：

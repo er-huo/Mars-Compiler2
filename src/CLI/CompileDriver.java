@@ -13,6 +13,7 @@ public class CompileDriver {
     public void run(String[] args) throws IOException {
         CompileOptions options = parser.parse(args);
         this.session = new CompileSession(options);
+        IO.configure(options.testMode(), options.srcPath());
 
     }
 
