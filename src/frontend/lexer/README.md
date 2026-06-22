@@ -42,7 +42,7 @@
 | `break`    | `BREAKTK`      | 关键字      |
 | `continue` | `CONTINUETK`   | 关键字      |
 | `return`   | `RETURNTK`     | 关键字      |
-| `main`     | `INDENT`       | 标识符      |
+| `main`     | `IDENT`       | 标识符      |
 | `123`      | `INTCONST`     | 整数常量     |
 | `0x10`     | `INTCONST`     | 十六进制整数常量 |
 | `1.25`     | `FLOATCONST`   | 十进制浮点常量  |
