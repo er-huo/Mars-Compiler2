@@ -16,6 +16,10 @@ public abstract class Node {
 
     public abstract void parse();
 
+    protected TokenType getCurType() {
+        return tokenStream.curToken().getType();
+    }
+
     public void addComponent(Node node) {
         node.parse();
         components.add(node);
