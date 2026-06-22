@@ -1,0 +1,10 @@
+{
+  "id": "smoke_return",
+  "kind": "manual",
+  "profile": "smoke",
+  "seed": null,
+  "tags": [
+    "int",
+    "return"
+  ]
+}

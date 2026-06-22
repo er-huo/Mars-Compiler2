@@ -13,5 +13,6 @@ public class Global {
     public static final boolean DEFAULT_DUMP_LOG = false;
     public static final boolean DEFAULT_DUMP_REPORT = false;
     public static final boolean DEFAULT_DUMP_ERROR = false;
+    public static final boolean DEFAULT_TEST_MODE = false;
     public static final String DEFAULT_FILE_EXTENSION = ".s";
 }

@@ -9,6 +9,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class IO {
+    private static boolean testMode = false;
+    private static Path testSrcPath = null;
+
     public enum Type {
         TOKEN("token"),
         AST("ast"),
@@ -36,12 +39,27 @@ public class IO {
         Files.writeString(target, content, StandardCharsets.UTF_8);
     }
 
+    public static void configure(boolean testMode, Path srcPath) {
+        IO.testMode = testMode;
+        IO.testSrcPath = srcPath;
+    }
+
     public static void write(IO.Type type, String content) throws IOException {
-        Path outputRoot = Paths.get("output");
-        Path typeDir = outputRoot.resolve(type.directory());
-        Files.createDirectories(typeDir);
-        String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-        Path target = typeDir.resolve(type.directory() + "_" + time + ".txt");
+        Path target;
+        if (testMode && testSrcPath != null) {
+            Path typeDir = Paths.get("test").resolve(type.directory());
+            Files.createDirectories(typeDir);
+            String fileName = testSrcPath.getFileName().toString();
+            int dot = fileName.lastIndexOf('.');
+            String baseName = dot >= 0 ? fileName.substring(0, dot) : fileName;
+            target = typeDir.resolve(baseName + ".txt");
+        } else {
+            Path outputRoot = Paths.get("output");
+            Path typeDir = outputRoot.resolve(type.directory());
+            Files.createDirectories(typeDir);
+            String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+            target = typeDir.resolve(type.directory() + "_" + time + ".txt");
+        }
         Files.writeString(target, content, StandardCharsets.UTF_8);
     }
 }

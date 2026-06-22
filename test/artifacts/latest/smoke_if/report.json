@@ -1,0 +1,12 @@
+{
+  "actual_path": "test/artifacts/latest/smoke_if/lexer.actual.txt",
+  "case_id": "smoke_if",
+  "case_path": "test/cases/manual/smoke_if",
+  "diff_path": null,
+  "exitcode": 0,
+  "expected_path": null,
+  "stage": "lexer",
+  "status": "NO_BASELINE",
+  "stub": false,
+  "stub_reason": null
+}

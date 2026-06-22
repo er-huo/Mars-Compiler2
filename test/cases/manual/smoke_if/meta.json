@@ -1,0 +1,11 @@
+{
+  "id": "smoke_if",
+  "kind": "manual",
+  "profile": "smoke",
+  "seed": null,
+  "tags": [
+    "if",
+    "else",
+    "return"
+  ]
+}

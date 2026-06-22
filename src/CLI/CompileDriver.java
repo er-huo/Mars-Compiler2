@@ -15,6 +15,7 @@ public class CompileDriver {
     public void run(String[] args) throws IOException {
         CompileOptions options = parser.parse(args);
         session = new CompileSession(options);
+        IO.configure(options.testMode(), options.srcPath());
         frontEnd = new FrontEnd(session);
         frontEnd.run();
 
