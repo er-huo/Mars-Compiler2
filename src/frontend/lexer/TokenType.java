@@ -33,8 +33,8 @@ public enum TokenType {
     LAND,
     LOR,
 
-    LPAREN,
-    RPAREN,
+    LPARENT,
+    RPARENT,
     LBRACE,
     RBRACE,
     LBRACKET,

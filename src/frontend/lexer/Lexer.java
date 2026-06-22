@@ -143,8 +143,8 @@ public class Lexer {
         hashMap.put("&&", TokenType.LAND);
         hashMap.put("||", TokenType.LOR);
 
-        hashMap.put("(", TokenType.LPAREN);
-        hashMap.put(")", TokenType.RPAREN);
+        hashMap.put("(", TokenType.LPARENT);
+        hashMap.put(")", TokenType.RPARENT);
         hashMap.put("{", TokenType.LBRACE);
         hashMap.put("}", TokenType.RBRACE);
         hashMap.put("[", TokenType.LBRACKET);

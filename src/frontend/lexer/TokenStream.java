@@ -24,6 +24,10 @@ public class TokenStream {
         index++;
     }
 
+    public boolean isEnd() {
+        return index >= tokens.size();
+    }
+
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
