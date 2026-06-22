@@ -1,0 +1,12 @@
+{
+  "generator": "template-v1",
+  "id": "gen_000006",
+  "kind": "generated",
+  "profile": "basic",
+  "seed": 42,
+  "tags": [
+    "int",
+    "assign",
+    "return"
+  ]
+}

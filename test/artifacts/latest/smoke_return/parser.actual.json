@@ -1,0 +1,12 @@
+{
+  "case_id": "smoke_return",
+  "node": "CompUnit",
+  "stats": {
+    "char_count": 29,
+    "has_if": false,
+    "has_return": true,
+    "has_while": false,
+    "line_count": 3
+  },
+  "stub": true
+}

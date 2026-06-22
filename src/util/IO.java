@@ -49,9 +49,15 @@ public class IO {
         if (testMode && testSrcPath != null) {
             Path typeDir = Paths.get("test").resolve(type.directory());
             Files.createDirectories(typeDir);
-            String fileName = testSrcPath.getFileName().toString();
-            int dot = fileName.lastIndexOf('.');
-            String baseName = dot >= 0 ? fileName.substring(0, dot) : fileName;
+            Path parent = testSrcPath.getParent();
+            String baseName;
+            if (parent != null && parent.getFileName() != null) {
+                baseName = parent.getFileName().toString();
+            } else {
+                String fileName = testSrcPath.getFileName().toString();
+                int dot = fileName.lastIndexOf('.');
+                baseName = dot >= 0 ? fileName.substring(0, dot) : fileName;
+            }
             target = typeDir.resolve(baseName + ".txt");
         } else {
             Path outputRoot = Paths.get("output");

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -85,10 +86,54 @@ def create_case(case_root: Path, source: str, meta: dict[str, Any]) -> CasePaths
     return load_case(case_root)
 
 
+def artifact_dir_path(case: CasePaths) -> Path:
+    return ARTIFACTS_ROOT / case.case_id
+
+
 def artifact_dir_for(case: CasePaths) -> Path:
-    target = ARTIFACTS_ROOT / case.case_id
+    target = artifact_dir_path(case)
     target.mkdir(parents=True, exist_ok=True)
     return target
+
+
+def stage_output_path(case_id: str) -> Path:
+    return TEST_ROOT / "token" / f"{case_id}.txt"
+
+
+def delete_generated_case(case: CasePaths) -> None:
+    if case.kind != "generated":
+        raise ValueError(f"only generated cases can be deleted: {case.relative_root()}")
+
+    if case.root.exists():
+        shutil.rmtree(case.root)
+
+    artifact_dir = artifact_dir_path(case)
+    if artifact_dir.exists():
+        shutil.rmtree(artifact_dir)
+
+    token_path = stage_output_path(case.case_id)
+    if token_path.exists():
+        token_path.unlink()
+
+
+def list_cases(kind: str | None = None) -> list[CasePaths]:
+    if kind is None:
+        roots = [MANUAL_CASES_ROOT, GENERATED_CASES_ROOT]
+    elif kind == "manual":
+        roots = [MANUAL_CASES_ROOT]
+    elif kind == "generated":
+        roots = [GENERATED_CASES_ROOT]
+    else:
+        raise ValueError(f"unknown case kind: {kind}")
+
+    cases: list[CasePaths] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        for child in sorted(root.iterdir()):
+            if child.is_dir() and (child / "input.sy").exists() and (child / "meta.json").exists():
+                cases.append(load_case(child))
+    return cases
 
 
 def relative_to_repo(path: Path) -> str:

@@ -24,7 +24,7 @@
 ## IO
 提供输入输出方法，现在提供方法如下：
 - write(Path path, String content)：指定路径输出（目标代码文件）
-- write(IO.Type type, String content)：对中间输出文件默认输出到output/下相应文件夹内；若开启测试模式，则输出到test/下对应文件夹，文件名使用输入文件名（去后缀）加`.txt`
+- write(IO.Type type, String content)：对中间输出文件默认输出到output/下相应文件夹内；若开启测试模式，则输出到test/下对应文件夹，文件名优先使用输入文件所在case目录名，加`.txt`
 
 > IO.Type包括 Token、Ast、Ir、Log、Report、Error
 

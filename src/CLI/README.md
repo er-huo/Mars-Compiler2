@@ -14,7 +14,7 @@
 - “-lg”： 运行日志，输出在output/log/下
 - “-rp”： 编译报告，输出在output/report/下
 - “-e”：错误报告，输出在output/error/下
-- “-test”：测试模式开关，打开后中间输出写到test/对应子目录，文件名使用输入文件名（去后缀）加`.txt`
+- “-test”：测试模式开关，打开后中间输出写到test/对应子目录，文件名优先使用输入文件所在case目录名，加`.txt`
 
 ## CompileOptions
 保存CLI配置，具体
