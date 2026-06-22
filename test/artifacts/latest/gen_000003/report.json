@@ -1,0 +1,15 @@
+{
+  "actual_path": "test/artifacts/latest/gen_000003/lexer.actual.txt",
+  "case_id": "gen_000003",
+  "case_path": "test/cases/generated/gen_000003",
+  "diff_path": null,
+  "exitcode": 0,
+  "expected_path": "test/cases/generated/gen_000003/expect/lexer.txt",
+  "failed": false,
+  "failure_reason": null,
+  "stage": "lexer",
+  "stage_output_path": "test/token/gen_000003.txt",
+  "status": "PASS",
+  "stub": false,
+  "stub_reason": null
+}
