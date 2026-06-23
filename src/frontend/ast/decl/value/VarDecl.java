@@ -9,7 +9,7 @@ public class VarDecl extends Node {
     public void parse() {
         addComponent(new BType());
         addComponent(new VarDef());
-        while (getCurType() == TokenType.COMMA) {
+        while (curTokenMatch(TokenType.COMMA)) {
             addComponent(new TokenNode());
             addComponent(new VarDef());
         }

@@ -8,11 +8,11 @@ import frontend.lexer.TokenType;
 public class InitVal extends Node {
     @Override
     public void parse() {
-        if (getCurType() == TokenType.LBRACE) {
+        if (curTokenMatch(TokenType.LBRACE)) {
             addComponent(new TokenNode());
-            if (getCurType() != TokenType.RBRACE) {
+            if (!curTokenMatch(TokenType.RBRACE)) {
                 addComponent(new InitVal());
-                while (getCurType() == TokenType.COMMA) {
+                while (curTokenMatch(TokenType.COMMA)) {
                     addComponent(new TokenNode());
                     addComponent(new InitVal());
                 }

@@ -16,12 +16,26 @@ public abstract class Node {
 
     public abstract void parse();
 
-    protected TokenType getCurType() {
-        return tokenStream.curToken().getType();
+    protected boolean curTokenMatch(TokenType type) {
+        if (tokenStream.isEnd()) return false;
+        return tokenStream.curToken().getType() == type;
     }
 
     public void addComponent(Node node) {
         node.parse();
         components.add(node);
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        for (Node node: components) {
+            sb.append(node);
+        }
+        sb.append('<');
+        sb.append(getClass().getSimpleName());
+        sb.append('>');
+        sb.append('\n');
+        return sb.toString();
     }
 }

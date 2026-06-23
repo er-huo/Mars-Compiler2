@@ -7,7 +7,7 @@ public class Decl extends Node {
 
     @Override
     public void parse() {
-        if (getCurType() == TokenType.CONSTTK) {
+        if (curTokenMatch(TokenType.CONSTTK)) {
             addComponent(new ConstDecl());
         }
         else {

@@ -8,7 +8,7 @@ public class Block extends Node {
     @Override
     public void parse() {
         addComponent(new TokenNode());
-        while (getCurType() != TokenType.RBRACE) {
+        while (!curTokenMatch(TokenType.RBRACE)) {
             addComponent(new BlockItem());
         }
         addComponent(new TokenNode());

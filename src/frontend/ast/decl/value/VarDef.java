@@ -10,12 +10,12 @@ public class VarDef extends Node {
     @Override
     public void parse() {
         addComponent(new Ident());
-        while (getCurType() == TokenType.LBRACKET) {
+        while (curTokenMatch(TokenType.LBRACKET)) {
             addComponent(new TokenNode());
             addComponent(new ConstExp());
             addComponent(new TokenNode());
         }
-        if (getCurType() == TokenType.ASSIGN) {
+        if (curTokenMatch(TokenType.ASSIGN)) {
             addComponent(new TokenNode());
             addComponent(new InitVal());
         }

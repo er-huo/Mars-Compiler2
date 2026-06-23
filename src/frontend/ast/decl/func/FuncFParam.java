@@ -12,10 +12,10 @@ public class FuncFParam extends Node {
     public void parse() {
         addComponent(new BType());
         addComponent(new Ident());
-        if (getCurType() == TokenType.LBRACKET) {
+        if (curTokenMatch(TokenType.LBRACKET)) {
             addComponent(new TokenNode());
             addComponent(new TokenNode());
-            while (getCurType() == TokenType.LBRACKET) {
+            while (curTokenMatch(TokenType.LBRACKET)) {
                 addComponent(new TokenNode());
                 addComponent(new Exp());
                 addComponent(new TokenNode());

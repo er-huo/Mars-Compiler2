@@ -10,4 +10,9 @@ public class TokenNode extends Node {
         token = tokenStream.curToken();
         tokenStream.nextToken();
     }
+
+    @Override
+    public String toString() {
+        return token.toString() + '\n';
+    }
 }

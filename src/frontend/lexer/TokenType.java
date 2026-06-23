@@ -11,7 +11,7 @@ public enum TokenType {
     BREAKTK,
     CONTINUETK,
     RETURNTK,
-    INDENT,
+    IDENT,
 
     INTCONST,
     FLOATCONST,

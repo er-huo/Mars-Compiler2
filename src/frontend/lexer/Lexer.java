@@ -189,7 +189,7 @@ public class Lexer {
             tokens.addToken(token);
         }
         else {
-            Token token = new Token(name, TokenType.INDENT, lineId);
+            Token token = new Token(name, TokenType.IDENT, lineId);
             tokens.addToken(token);
         }
     }

@@ -10,7 +10,7 @@ public class ConstDef extends Node {
     @Override
     public void parse() {
         addComponent(new Ident());
-        while (getCurType() == TokenType.LBRACKET) {
+        while (curTokenMatch(TokenType.LBRACKET)) {
             addComponent(new TokenNode());
             addComponent(new ConstExp());
             addComponent(new TokenNode());

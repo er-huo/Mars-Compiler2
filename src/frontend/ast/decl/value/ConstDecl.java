@@ -11,7 +11,7 @@ public class ConstDecl extends Node {
         addComponent(new TokenNode());
         addComponent(new BType());
         addComponent(new ConstDef());
-        while (getCurType() == TokenType.COMMA) {
+        while (curTokenMatch(TokenType.COMMA)) {
             addComponent(new TokenNode());
             addComponent(new ConstDef());
         }

@@ -12,7 +12,7 @@ public class FuncDef extends Node {
         addComponent(new FuncType());
         addComponent(new Ident());
         addComponent(new TokenNode());
-        if (getCurType() != TokenType.RPARENT) {
+        if (!curTokenMatch(TokenType.RPARENT)) {
             addComponent(new FuncFParams());
         }
         addComponent(new TokenNode());

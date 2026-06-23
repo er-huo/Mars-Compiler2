@@ -4,6 +4,7 @@ import java.util.ArrayList;
 
 public class TokenStream {
     private final ArrayList<Token> tokens = new ArrayList<>();
+    private int last;
     private int index = 0;
 
     public void addToken(Token token) {
@@ -36,5 +37,13 @@ public class TokenStream {
             sb.append('\n');
         }
         return sb.toString();
+    }
+
+    public void store() {
+        last = index;
+    }
+
+    public void rollBack() {
+        index = last;
     }
 }

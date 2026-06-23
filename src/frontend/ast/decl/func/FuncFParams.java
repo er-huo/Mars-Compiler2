@@ -8,7 +8,7 @@ public class FuncFParams extends Node {
     @Override
     public void parse() {
         addComponent(new FuncFParam());
-        while (getCurType() == TokenType.COMMA) {
+        while (curTokenMatch(TokenType.COMMA)) {
             addComponent(new TokenNode());
             addComponent(new FuncFParam());
         }

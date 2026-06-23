@@ -10,10 +10,10 @@ public class CompUnit extends Node {
     public void parse() {
         while (!tokenStream.isEnd()) {
             if (tokenStream.peek(2).getType() == TokenType.LPARENT) {
-                addComponent(new Decl());
+                addComponent(new FuncDef());
             }
             else {
-                addComponent(new FuncDef());
+                addComponent(new Decl());
             }
         }
     }
