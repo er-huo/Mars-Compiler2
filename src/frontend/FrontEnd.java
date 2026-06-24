@@ -12,18 +12,18 @@ import java.io.IOException;
 
 public class FrontEnd extends End {
     private Lexer lexer;
+    private Parser parser;
 
     public FrontEnd(CompileSession session) throws IOException {
         super(session);
-        lexer = new Lexer(getSession().getSrcPath());
+
     }
 
     @Override
     public void work() throws IOException {
-        lexer.work();
-
+        lexer = new Lexer(getSession().getSrcPath());
         TokenStream tokenStream = lexer.getTokenStream();
-        Parser parser = new Parser(tokenStream);
+        parser = new Parser(tokenStream);
         CompUnit compUnit = parser.getCompUnit();
 
         log(compUnit);
