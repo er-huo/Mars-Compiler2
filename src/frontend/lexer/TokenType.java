@@ -11,7 +11,7 @@ public enum TokenType {
     BREAKTK,
     CONTINUETK,
     RETURNTK,
-    INDENT,
+    IDENT,
 
     INTCONST,
     FLOATCONST,
@@ -33,8 +33,8 @@ public enum TokenType {
     LAND,
     LOR,
 
-    LPAREN,
-    RPAREN,
+    LPARENT,
+    RPARENT,
     LBRACE,
     RBRACE,
     LBRACKET,
