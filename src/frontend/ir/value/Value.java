@@ -2,9 +2,13 @@ package frontend.ir.value;
 
 import frontend.ir.type.Type;
 
+import java.util.ArrayList;
+
 public class Value {
     private Type type;
     private String name;
+
+    private final ArrayList<Use> uses = new ArrayList<>();
 
     public Value() {
     }
@@ -28,6 +32,14 @@ public class Value {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public void addUse(Use u) {
+        uses.add(u);
+    }
+
+    public void removeUse(Use u) {
+        uses.remove(u);
     }
 
     @Override
