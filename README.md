@@ -1,8 +1,8 @@
 # Mars-Compiler 任务视图
 - [ ] CLI
-- [ ] 前端
-  - [ ] Lexer
-  - [ ] Parser
+- [x] 前端
+  - [x] Lexer
+  - [x] Parser
 - [ ] 中端
   - [ ] MLIR
   - [ ] LLVM
