@@ -1,0 +1,61 @@
+package midend.visitor;
+
+import frontend.ast.Node;
+import frontend.ast.decl.value.*;
+import frontend.ast.exp.ConstExp;
+import midend.llvm.constant.IrConstant;
+import midend.llvm.type.IrType;
+import midend.llvm.type.IrTypeFactory;
+
+import java.util.ArrayList;
+
+public class DeclVisitor {
+    public static void visitDecl(Decl decl) {
+        Node node = decl.getComponent(0);
+        if (node instanceof ConstDecl) {
+            visitConstDecl((ConstDecl) node);
+        }
+        else {
+            visitVarDecl((VarDecl) node);
+        }
+    }
+
+    public static void visitConstDecl(ConstDecl constDecl) {
+        IrType basic = getBasicType((BType) constDecl.getComponent(1));
+        ArrayList<ConstDef> constDefs = constDecl.getConstDefs();
+        for (ConstDef constDef: constDefs) {
+            String name = constDef.getName();
+            ArrayList<Integer> dimension = getDimensions(constDef.getConstExps());
+            IrType type = getIrType(basic, dimension);
+            IrConstant value = getInitValue((ConstInitVal) constDef.getComponent(constDef.size() - 1), type);
+        }
+    }
+
+    public static void visitVarDecl(VarDecl varDecl) {
+
+    }
+
+    public static IrType getBasicType(BType bType) {
+        return bType.getType().equals("int") ? IrTypeFactory.getIntType() : IrTypeFactory.getFloatType();
+    }
+
+    public static ArrayList<Integer> getDimensions(ArrayList<ConstExp> constExps) {
+        ArrayList<Integer> dimensions = new ArrayList<>();
+        for (ConstExp constExp: constExps) {
+            dimensions.add(IrConstant.getIntValue(ExpComputer.computeConstExp(constExp)));
+        }
+        return dimensions;
+    }
+
+    public static IrType getIrType(IrType basicType, ArrayList<Integer> dimensions) {
+        IrType irType = basicType;
+        for (int i = dimensions.size() - 1; i >= 0; i--) {
+            irType = IrTypeFactory.getArrayType(irType, dimensions.get(i));
+        }
+        return irType;
+    }
+
+    public static IrConstant getInitValue(ConstInitVal constInitVal, IrType type) {
+
+    }
+}
