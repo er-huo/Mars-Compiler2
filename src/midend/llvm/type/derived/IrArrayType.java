@@ -7,8 +7,17 @@ public class IrArrayType extends IrType {
     private int len;
 
     IrArrayType(IrType elementType, int len) {
+        super(elementType.getSizeOf() * len, elementType.getAlignOf());
         this.elementType = elementType;
         this.len = len;
+    }
+
+    public IrType getElementType() {
+        return elementType;
+    }
+
+    public int getLen() {
+        return len;
     }
 
     @Override

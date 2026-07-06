@@ -4,7 +4,9 @@ import midend.llvm.type.IrType;
 
 public class IrFloatType extends IrType {
 
-    IrFloatType() {}
+    IrFloatType() {
+        super(32, 32);
+    }
 
     @Override
     public String toString() {

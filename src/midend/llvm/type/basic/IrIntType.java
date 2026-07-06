@@ -4,7 +4,9 @@ import midend.llvm.type.IrType;
 
 public class IrIntType extends IrType {
 
-    IrIntType() {}
+    IrIntType() {
+        super(32, 32);
+    }
 
     @Override
     public String toString() {

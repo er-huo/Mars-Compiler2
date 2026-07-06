@@ -4,7 +4,9 @@ import midend.llvm.type.IrType;
 
 public class IrBoolType extends IrType {
 
-    IrBoolType() {}
+    IrBoolType() {
+        super(1, 1);
+    }
 
     @Override
     public String toString() {

@@ -6,6 +6,7 @@ public class IrPointerType extends IrType {
     private IrType referenceType;
 
     IrPointerType(IrType referenceType) {
+        super(64, 64);
         this.referenceType = referenceType;
     }
 
