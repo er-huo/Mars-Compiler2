@@ -6,7 +6,7 @@ import java.util.HashMap;
 
 public class SymbolTable {
     private SymbolTable father;
-    private HashMap<String, IrValue> map = new HashMap<>();
+    private HashMap<String, Symbol> map = new HashMap<>();
 
     public SymbolTable(SymbolTable father) {
         this.father = father;
