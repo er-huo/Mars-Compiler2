@@ -34,4 +34,8 @@ public class ConstDef extends Node {
         }
         return constExps;
     }
+
+    public ConstInitVal getConstInitVal() {
+        return (ConstInitVal) components.get(size() - 1);
+    }
 }

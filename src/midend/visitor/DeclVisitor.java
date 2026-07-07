@@ -4,8 +4,11 @@ import frontend.ast.Node;
 import frontend.ast.decl.value.*;
 import frontend.ast.exp.ConstExp;
 import midend.llvm.constant.IrConstant;
+import midend.llvm.constant.basic.IrIntValue;
+import midend.llvm.constant.derived.IrArrayValue;
 import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;
+import midend.llvm.type.derived.IrArrayType;
 
 import java.util.ArrayList;
 
@@ -27,7 +30,8 @@ public class DeclVisitor {
             String name = constDef.getName();
             ArrayList<Integer> dimension = getDimensions(constDef.getConstExps());
             IrType type = getIrType(basic, dimension);
-            IrConstant value = getInitValue((ConstInitVal) constDef.getComponent(constDef.size() - 1), type);
+            IrConstant value = getInitValue(constDef.getConstInitVal(), type);
+
         }
     }
 
@@ -56,6 +60,27 @@ public class DeclVisitor {
     }
 
     public static IrConstant getInitValue(ConstInitVal constInitVal, IrType type) {
-
+        if (type.isArray()) {
+            ArrayList<ConstInitVal> constInitVals = constInitVal.getConstInitVals();
+            IrArrayValue values = new IrArrayValue((IrArrayType) type);
+            for (ConstInitVal constInitVal1: constInitVals) {
+                if (constInitVal1.isConstExp()) {
+                    values.addBasicValue(ExpComputer.computeConstExp(constInitVal1.getConstExp()));
+                }
+                else {
+                    values.addElementValue(getInitValue(constInitVal1, ((IrArrayType) type).getElementType()));
+                }
+            }
+            return values;
+        }
+        else {
+            if (type.isInt()) {
+                return IrConstant.toIntValue(ExpComputer.computeConstExp(constInitVal.getConstExp()));
+            }
+            else if (type.isFloat()) {
+                return IrConstant.toFloatValue(ExpComputer.computeConstExp(constInitVal.getConstExp()));
+            }
+            throw new RuntimeException("type is undefined");
+        }
     }
 }

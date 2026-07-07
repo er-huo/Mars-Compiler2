@@ -11,6 +11,19 @@ public class IrArrayType extends IrType {
         this.len = len;
     }
 
+    public int getLen() {
+        return len;
+    }
+
+    public IrType getElementType() {
+        return elementType;
+    }
+
+    @Override
+    public boolean isArray() {
+        return true;
+    }
+
     @Override
     public String toString() {
         return "[" + len + " x " + elementType + "]";

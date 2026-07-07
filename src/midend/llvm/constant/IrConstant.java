@@ -1,6 +1,7 @@
 package midend.llvm.constant;
 
 import frontend.lexer.TokenType;
+import midend.llvm.IrValue;
 import midend.llvm.constant.basic.IrFloatValue;
 import midend.llvm.constant.basic.IrIntValue;
 
@@ -51,6 +52,20 @@ public class IrConstant {
                 default -> null;
             };
         }
+    }
+
+    public static IrIntValue toIntValue(IrConstant value) {
+        if (value instanceof IrFloatValue) {
+            return new IrIntValue(getIntValue(value));
+        }
+        return (IrIntValue) value;
+    }
+
+    public static IrFloatValue toFloatValue(IrConstant value) {
+        if (value instanceof IrIntValue) {
+            return new IrFloatValue(getFloatValue(value));
+        }
+        return (IrFloatValue) value;
     }
 
     public static float getFloatValue(IrConstant value) {

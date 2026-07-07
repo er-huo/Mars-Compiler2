@@ -5,6 +5,8 @@ import frontend.ast.exp.ConstExp;
 import frontend.ast.token.TokenNode;
 import frontend.lexer.TokenType;
 
+import java.util.ArrayList;
+
 public class ConstInitVal extends Node {
     @Override
     public void parse() {
@@ -22,5 +24,23 @@ public class ConstInitVal extends Node {
         else {
             addComponent(new ConstExp());
         }
+    }
+
+    public boolean isConstExp() {
+        return size() == 1;
+    }
+
+    public ConstExp getConstExp() {
+        return (ConstExp) getComponent(0);
+    }
+
+    public ArrayList<ConstInitVal> getConstInitVals() {
+        ArrayList<ConstInitVal> constInitVals = new ArrayList<>();
+        for (Node node: components) {
+            if (node instanceof ConstInitVal constInitVal) {
+                constInitVals.add(constInitVal);
+            }
+        }
+        return constInitVals;
     }
 }

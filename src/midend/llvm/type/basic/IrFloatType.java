@@ -7,6 +7,11 @@ public class IrFloatType extends IrType {
     IrFloatType() {}
 
     @Override
+    public boolean isFloat() {
+        return true;
+    }
+
+    @Override
     public String toString() {
         return "float";
     }
