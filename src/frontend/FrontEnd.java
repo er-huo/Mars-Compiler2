@@ -13,6 +13,7 @@ import java.io.IOException;
 public class FrontEnd extends End {
     private Lexer lexer;
     private Parser parser;
+    private CompUnit compUnit;
 
     public FrontEnd(CompileSession session) throws IOException {
         super(session);
@@ -28,7 +29,11 @@ public class FrontEnd extends End {
 
         log(compUnit);
         dump(IO.Type.AST, compUnit);
+        this.compUnit = compUnit;
+    }
 
+    public CompUnit getCompUnit() {
+        return compUnit;
     }
 
 

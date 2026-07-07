@@ -4,8 +4,11 @@ import frontend.ast.CompUnit;
 import frontend.ast.Node;
 import frontend.ast.decl.func.FuncDef;
 import frontend.ast.decl.value.Decl;
+import midend.llvm.frame.IrModule;
 
 public class Visitor {
+    private static IrModule irModule;
+
     public static void visit(CompUnit compUnit) {
         for (Node node: compUnit.getComponents()) {
             if (node instanceof Decl) {
@@ -15,5 +18,13 @@ public class Visitor {
                 FuncVisitor.visitFunc((FuncDef) node);
             }
         }
+    }
+
+    public static IrModule getIrModule() {
+        return irModule;
+    }
+
+    public static void setIrModule(IrModule module) {
+        irModule = module;
     }
 }
