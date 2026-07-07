@@ -7,7 +7,7 @@ import frontend.lexer.TokenType;
 import java.util.ArrayList;
 
 public abstract class Node {
-    private ArrayList<Node> components = new ArrayList<>();
+    protected ArrayList<Node> components = new ArrayList<>();
     protected static TokenStream tokenStream;
 
     public static void setTokenStream(TokenStream tokenStream) {
@@ -24,6 +24,18 @@ public abstract class Node {
     public void addComponent(Node node) {
         node.parse();
         components.add(node);
+    }
+
+    public ArrayList<Node> getComponents() {
+        return components;
+    }
+
+    public Node getComponent(int index) {
+        return components.get(index);
+    }
+
+    public int size() {
+        return components.size();
     }
 
     @Override

@@ -5,6 +5,10 @@ import frontend.ast.token.TokenNode;
 
 public class BType extends Node {
 
+    public String getType() {
+        return ((TokenNode) getComponent(1)).getName();
+    }
+
     @Override
     public void parse() {
         addComponent(new TokenNode());
