@@ -10,7 +10,8 @@ public class IrArgument extends IrUser {
     private IrType type;
     private IrValue value;
 
-    public IrArgument() {
+    public IrArgument(IrType irType) {
+        super(irType);
 
     }
 

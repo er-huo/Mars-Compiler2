@@ -10,6 +10,11 @@ public class IrFunction extends IrUser {
     private IrType returnType;
     private List<IrArgument> irArguments; // Argument不计入被IrFunction use的行列中
 
+    public IrFunction(IrType irType) {
+        super(irType);
+        this.returnType = irType; // todo
+    }
+
     public void addArgument(IrArgument irArgument) {
         irArguments.add(irArgument);
         addUsee(new IrBlock());

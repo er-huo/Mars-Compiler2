@@ -1,6 +1,7 @@
 package midend;
 
 import midend.llvm.IrValue;
+import midend.llvm.type.IrType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,8 +9,8 @@ import java.util.List;
 public class IrUser extends IrValue {
     private List<IrValue> usees = new ArrayList<>();
 
-    public IrUser() {
-
+    public IrUser(IrType irType) {
+        super(irType);
     }
 
     public void addUsee(IrValue value) {
