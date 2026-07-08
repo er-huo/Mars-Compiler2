@@ -35,7 +35,6 @@ public class DeclVisitor {
 
             SymbolManager.addSymbol(new Symbol(name, type, Symbol.AddressType.GV, value));
 
-
         }
     }
 

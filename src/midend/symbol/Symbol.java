@@ -1,6 +1,7 @@
 package midend.symbol;
 
 import midend.llvm.IrValue;
+import midend.llvm.frame.IrArgument;
 import midend.llvm.frame.IrFunction;
 import midend.llvm.global.IrGlobalString;
 import midend.llvm.global.IrGlobalValue;
@@ -41,6 +42,8 @@ public class Symbol {
             case GV -> new IrGlobalVariable(this);
             case AI -> new AllocaInst(address.getIrType());
             case GS -> new IrGlobalString(getIrType()); //todo
+            case AR -> new IrArgument(this);
+            case FC -> new IrFunction(this);
         };
         setAddress(irAddress);
         if (address instanceof IrGlobalValue) {
@@ -122,5 +125,7 @@ public class Symbol {
         GV, //GlobalVariable
         AI, //AllocaInst
         GS, //GlobalString
+        AR, //IrArgument
+        FC, //IrFunction
     }
 }
