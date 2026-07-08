@@ -17,4 +17,8 @@ public class IrValue {
     public IrType getIrType() {
         return type;
     }
+
+    public void setIrType(IrType irType) {
+        this.type = irType;
+    }
 }
