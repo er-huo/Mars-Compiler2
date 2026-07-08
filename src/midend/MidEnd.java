@@ -4,6 +4,7 @@ import CLI.CompileSession;
 import CLI.End;
 import frontend.ast.CompUnit;
 import midend.llvm.frame.IrModule;
+import midend.symbol.SymbolManager;
 import midend.visitor.Visitor;
 import util.IO;
 
@@ -28,8 +29,10 @@ public class MidEnd extends End {
     @Override
     public void work() throws IOException {
         Visitor.setIrModule(irModule);
+        SymbolManager.setIrModule(irModule);
         Visitor.visit(compUnit);
 
         dump(IO.Type.IR, irModule);
+        log(irModule);
     }
 }
