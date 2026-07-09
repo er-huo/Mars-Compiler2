@@ -7,6 +7,7 @@ import midend.llvm.type.IrType;
 import midend.llvm.type.derived.IrArrayType;
 
 import java.util.ArrayList;
+import java.util.Queue;
 
 public class IrArrayValue extends IrConstant {
     private IrArrayType type;
@@ -47,6 +48,16 @@ public class IrArrayValue extends IrConstant {
                 values.add(IrConstant.toFloatValue(constant));
             }
             isEnd = (values.size() == type.getLen());
+        }
+    }
+
+    public IrConstant getBasicValue(Queue<Integer> index) {
+        if (index.size() == 1) {
+            return values.get(index.peek());
+        }
+        else {
+            int tmp = index.poll();
+            return ((IrArrayValue) values.get(tmp)).getBasicValue(index);
         }
     }
 

@@ -2,7 +2,6 @@ package midend.symbol;
 
 import midend.llvm.IrValue;
 import midend.llvm.constant.IrConstant;
-import midend.llvm.instr.IrInstruction;
 
 public class Symbol {
     private String name;
@@ -20,5 +19,9 @@ public class Symbol {
 
     public String getName() {
         return name;
+    }
+
+    public IrConstant getValue() {
+        return value;
     }
 }

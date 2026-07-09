@@ -11,4 +11,8 @@ public class IrValue {
         this.type = type;
         this.name = name;
     }
+
+    public IrType getType() {
+        return type;
+    }
 }
