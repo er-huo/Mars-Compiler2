@@ -3,24 +3,14 @@ package midend.llvm.frame;
 import midend.llvm.IrValue;
 import midend.llvm.type.IrType;
 
-public class IrArgument {
-    private IrType type;
-    private IrValue value;
+public class IrArgument extends IrValue {
 
-    public IrArgument() {
-
+    public IrArgument(IrType type, String name) {
+        super(type, name);
     }
 
-    public void addPara(IrType type, IrValue value) {
-        this.type = type;
-        this.value = value;
-    }
-
-    public IrType getType() {
-        return type;
-    }
-
-    public IrValue getValue() {
-        return value;
+    @Override
+    public String toString() {
+        return type + " " + name;
     }
 }

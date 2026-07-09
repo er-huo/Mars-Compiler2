@@ -9,4 +9,8 @@ public class FuncType extends Node {
     public void parse() {
         addComponent(new TokenNode());
     }
+
+    public String getType() {
+        return ((TokenNode) getComponent(0)).getName();
+    }
 }

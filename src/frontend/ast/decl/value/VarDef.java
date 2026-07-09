@@ -6,6 +6,8 @@ import frontend.ast.token.Ident;
 import frontend.ast.token.TokenNode;
 import frontend.lexer.TokenType;
 
+import java.util.ArrayList;
+
 public class VarDef extends Node {
     @Override
     public void parse() {
@@ -19,5 +21,19 @@ public class VarDef extends Node {
             addComponent(new TokenNode());
             addComponent(new InitVal());
         }
+    }
+
+    public String getIdent() {
+        return ((Ident) getComponent(0)).getName();
+    }
+
+    public ArrayList<ConstExp> getConstExps() {
+        ArrayList<ConstExp> constExps = new ArrayList<>();
+        for (Node node: components) {
+            if (node instanceof ConstExp constExp) {
+                constExps.add(constExp);
+            }
+        }
+        return constExps;
     }
 }

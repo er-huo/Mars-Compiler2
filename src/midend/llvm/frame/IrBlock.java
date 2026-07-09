@@ -1,4 +1,11 @@
 package midend.llvm.frame;
 
-public class IrBlock {
+import midend.llvm.IrValue;
+import midend.llvm.type.IrType;
+import midend.llvm.type.IrTypeFactory;
+
+public class IrBlock extends IrValue {
+    public IrBlock(String name) {
+        super(IrTypeFactory.getVoidType(), name);
+    }
 }

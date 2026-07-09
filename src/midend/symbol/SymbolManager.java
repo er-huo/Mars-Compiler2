@@ -22,4 +22,12 @@ public class SymbolManager {
         }
         return null;
     }
+
+    public static void stepIntoChildTable() {
+        curSymbolTable = new SymbolTable(curSymbolTable);
+    }
+
+    public static void backToFather() {
+        curSymbolTable = curSymbolTable.getFather();
+    }
 }

@@ -1,7 +1,5 @@
 package midend.symbol;
 
-import midend.llvm.IrValue;
-
 import java.util.HashMap;
 
 public class SymbolTable {
@@ -21,5 +19,9 @@ public class SymbolTable {
             return map.get(name);
         }
         return null;
+    }
+
+    public SymbolTable getFather() {
+        return father;
     }
 }

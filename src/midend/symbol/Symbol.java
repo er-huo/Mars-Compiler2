@@ -13,6 +13,11 @@ public class Symbol {
         this.value = value;
     }
 
+    public Symbol(String name) {
+        this.name = name;
+        this.value = null;
+    }
+
     public void setIrValue(IrValue irValue) {
         this.irValue = irValue;
     }

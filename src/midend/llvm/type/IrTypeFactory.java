@@ -1,9 +1,6 @@
 package midend.llvm.type;
 
-import midend.llvm.type.basic.BasicTypeFactory;
-import midend.llvm.type.basic.IrBoolType;
-import midend.llvm.type.basic.IrFloatType;
-import midend.llvm.type.basic.IrIntType;
+import midend.llvm.type.basic.*;
 import midend.llvm.type.derived.DerivedTypeFactory;
 import midend.llvm.type.derived.IrArrayType;
 import midend.llvm.type.derived.IrPointerType;
@@ -22,6 +19,10 @@ public class IrTypeFactory {
 
     public static IrBoolType getBoolType() {
         return BasicTypeFactory.getBoolType();
+    }
+
+    public static IrVoidType getVoidType() {
+        return BasicTypeFactory.getVoidType();
     }
 
     public static IrArrayType getArrayType(IrType elementType, int len) {

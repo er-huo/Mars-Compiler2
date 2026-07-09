@@ -5,9 +5,7 @@ import frontend.ast.decl.value.*;
 import frontend.ast.exp.ConstExp;
 import midend.llvm.IrBuilder;
 import midend.llvm.constant.IrConstant;
-import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.constant.derived.IrArrayValue;
-import midend.llvm.global.IrGlobalValue;
 import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;
 import midend.llvm.type.derived.IrArrayType;
@@ -31,7 +29,7 @@ public class DeclVisitor {
         IrType basic = getBasicType((BType) constDecl.getComponent(1));
         ArrayList<ConstDef> constDefs = constDecl.getConstDefs();
         for (ConstDef constDef: constDefs) {
-            String name = constDef.getName();
+            String name = constDef.getIdent();
             ArrayList<Integer> dimension = getDimensions(constDef.getConstExps());
             IrType type = getIrType(basic, dimension);
             IrConstant value = getInitValue(constDef.getConstInitVal(), type);
@@ -45,7 +43,20 @@ public class DeclVisitor {
     }
 
     public static void visitVarDecl(VarDecl varDecl) {
-
+        IrType basic = getBasicType((BType) varDecl.getComponent(0));
+        ArrayList<VarDef> varDefs = varDecl.getVarDefs();
+        for (VarDef varDef: varDefs) {
+//            String name = varDef.getIdent();
+//            ArrayList<Integer> dimension = getDimensions(varDef.getConstExps());
+//            IrType type = getIrType(basic, dimension);
+//            IrConstant value = getInitValue(varDefs.getInitVal(), type);
+//            if (value instanceof IrArrayValue irArrayValue) {
+//                irArrayValue.fillWithZero();
+//            }
+//            Symbol symbol = new Symbol(name, value);
+//            SymbolManager.addSymbol(symbol);
+//            symbol.setIrValue(IrBuilder.generateGlobalValue(type, value));
+        }
     }
 
     public static IrType getBasicType(BType bType) {

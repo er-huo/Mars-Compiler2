@@ -5,6 +5,7 @@ public class BasicTypeFactory {
     private static final IrIntType INT_TYPE = new IrIntType();
     private static final IrFloatType FLOAT_TYPE = new IrFloatType();
     private static final IrBoolType BOOL_TYPE = new IrBoolType();
+    private static final IrVoidType VOID_TYPE = new IrVoidType();
 
     private BasicTypeFactory() {}
 
@@ -18,5 +19,9 @@ public class BasicTypeFactory {
 
     public static IrBoolType getBoolType() {
         return BOOL_TYPE;
+    }
+
+    public static IrVoidType getVoidType() {
+        return VOID_TYPE;
     }
 }

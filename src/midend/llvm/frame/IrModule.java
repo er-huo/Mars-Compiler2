@@ -6,9 +6,14 @@ import java.util.ArrayList;
 
 public class IrModule {
     private ArrayList<IrGlobalValue> globalValues = new ArrayList<>();
+    private ArrayList<IrFunction> functions = new ArrayList<>();
 
     public void addGlobalValue(IrGlobalValue globalValue) {
         globalValues.add(globalValue);
+    }
+
+    public void addFunction(IrFunction function) {
+        functions.add(function);
     }
 
     @Override
@@ -16,6 +21,10 @@ public class IrModule {
         StringBuilder sb = new StringBuilder();
         for (IrGlobalValue globalValue: globalValues) {
             sb.append(globalValue).append('\n');
+        }
+        sb.append('\n');
+        for (IrFunction function: functions) {
+            sb.append(function).append('\n');
         }
         return sb.toString();
     }
