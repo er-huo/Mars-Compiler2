@@ -1,28 +1,22 @@
 package midend.llvm.frame;
 
-import midend.symbol.SymbolTable;
+import midend.llvm.global.IrGlobalValue;
 
 import java.util.ArrayList;
-import java.util.List;
 
 public class IrModule {
-    private final List<IrFunction> functions = new ArrayList<>();
-    private final SymbolTable globalTable = new SymbolTable(null);
+    private ArrayList<IrGlobalValue> globalValues = new ArrayList<>();
 
-    public IrModule() {
-
+    public void addGlobalValue(IrGlobalValue globalValue) {
+        globalValues.add(globalValue);
     }
 
-    public void addFunction(IrFunction irFunction) {
-        functions.add(irFunction);
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        for (IrGlobalValue globalValue: globalValues) {
+            sb.append(globalValue).append('\n');
+        }
+        return sb.toString();
     }
-
-    public List<IrFunction> getFunctions() {
-        return functions;
-    }
-
-    public SymbolTable getGlobalTable() {
-        return globalTable;
-    }
-
 }

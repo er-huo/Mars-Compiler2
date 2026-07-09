@@ -1,12 +1,9 @@
 package midend.llvm.frame;
 
-import midend.IrUser;
 import midend.llvm.IrValue;
 import midend.llvm.type.IrType;
 
-import java.util.ArrayList;
-
-public class IrArgument extends IrUser {
+public class IrArgument {
     private IrType type;
     private IrValue value;
 

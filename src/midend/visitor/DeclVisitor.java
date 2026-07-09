@@ -3,12 +3,16 @@ package midend.visitor;
 import frontend.ast.Node;
 import frontend.ast.decl.value.*;
 import frontend.ast.exp.ConstExp;
+import midend.llvm.IrBuilder;
 import midend.llvm.constant.IrConstant;
 import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.constant.derived.IrArrayValue;
+import midend.llvm.global.IrGlobalValue;
 import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;
 import midend.llvm.type.derived.IrArrayType;
+import midend.symbol.Symbol;
+import midend.symbol.SymbolManager;
 
 import java.util.ArrayList;
 
@@ -31,7 +35,12 @@ public class DeclVisitor {
             ArrayList<Integer> dimension = getDimensions(constDef.getConstExps());
             IrType type = getIrType(basic, dimension);
             IrConstant value = getInitValue(constDef.getConstInitVal(), type);
-
+            if (value instanceof IrArrayValue irArrayValue) {
+                irArrayValue.fillWithZero();
+            }
+            Symbol symbol = new Symbol(name, value);
+            SymbolManager.addSymbol(symbol);
+            symbol.setIrValue(IrBuilder.generateGlobalValue(type, value));
         }
     }
 

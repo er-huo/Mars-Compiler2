@@ -1,6 +1,8 @@
 package midend.llvm.constant.derived;
 
 import midend.llvm.constant.IrConstant;
+import midend.llvm.constant.basic.IrFloatValue;
+import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.type.IrType;
 import midend.llvm.type.derived.IrArrayType;
 
@@ -12,6 +14,7 @@ public class IrArrayValue extends IrConstant {
     private boolean isEnd = false;
 
     public IrArrayValue(IrArrayType type) {
+        super(type, "anonymous");
         this.type = type;
     }
 
@@ -52,5 +55,42 @@ public class IrArrayValue extends IrConstant {
         if (constant instanceof IrArrayValue array) {
             array.setEnd();
         }
+    }
+
+    public void fillWithZero() {
+        int len = type.getLen();
+        IrType elementType = type.getElementType();
+        if (elementType.isArray()) {
+            for (int i = 0; i < len; i++) {
+                if (i >= values.size()) {
+                    values.add(new IrArrayValue((IrArrayType) elementType));
+                }
+                ((IrArrayValue) values.get(i)).fillWithZero();
+            }
+        }
+        else {
+            while (values.size() < type.getLen()) {
+                if (elementType.isInt()) {
+                    values.add(new IrIntValue(0));
+                }
+                else {
+                    values.add(new IrFloatValue(0));
+                }
+            }
+        }
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(type).append(' ').append('[');
+        for (int i = 0; i < type.getLen(); i++) {
+            sb.append(values.get(i));
+            if (i + 1 != type.getLen()) {
+                sb.append(", ");
+            }
+        }
+        sb.append(']');
+        return sb.toString();
     }
 }
