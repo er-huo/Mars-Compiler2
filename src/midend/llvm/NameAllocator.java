@@ -30,7 +30,7 @@ public class NameAllocator {
 
     public String getFuncName(String name) {
         if (name.equals("main")) {
-            return name;
+            return "@" + name;
         }
         else {
             return FUNC_PREFIX + functionCnt++;

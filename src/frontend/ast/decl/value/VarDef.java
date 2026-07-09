@@ -9,6 +9,7 @@ import frontend.lexer.TokenType;
 import java.util.ArrayList;
 
 public class VarDef extends Node {
+
     @Override
     public void parse() {
         addComponent(new Ident());
@@ -35,5 +36,13 @@ public class VarDef extends Node {
             }
         }
         return constExps;
+    }
+
+    public boolean hasInitVal() {
+        return getComponent(size() - 1) instanceof InitVal;
+    }
+
+    public InitVal getInitVal() {
+        return (InitVal) getComponent(size() - 1);
     }
 }

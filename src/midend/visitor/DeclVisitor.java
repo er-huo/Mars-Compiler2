@@ -20,8 +20,11 @@ public class DeclVisitor {
         if (node instanceof ConstDecl) {
             visitConstDecl((ConstDecl) node);
         }
+        else if (SymbolManager.isGlobal()) {
+            visitGlobalVarDecl((VarDecl) node);
+        }
         else {
-            visitVarDecl((VarDecl) node);
+            visitLocalVarDecl((VarDecl) node);
         }
     }
 
@@ -42,21 +45,26 @@ public class DeclVisitor {
         }
     }
 
-    public static void visitVarDecl(VarDecl varDecl) {
+    public static void visitGlobalVarDecl(VarDecl varDecl) {
         IrType basic = getBasicType((BType) varDecl.getComponent(0));
         ArrayList<VarDef> varDefs = varDecl.getVarDefs();
         for (VarDef varDef: varDefs) {
-//            String name = varDef.getIdent();
-//            ArrayList<Integer> dimension = getDimensions(varDef.getConstExps());
-//            IrType type = getIrType(basic, dimension);
-//            IrConstant value = getInitValue(varDefs.getInitVal(), type);
-//            if (value instanceof IrArrayValue irArrayValue) {
-//                irArrayValue.fillWithZero();
-//            }
-//            Symbol symbol = new Symbol(name, value);
-//            SymbolManager.addSymbol(symbol);
-//            symbol.setIrValue(IrBuilder.generateGlobalValue(type, value));
+            String name = varDef.getIdent();
+            ArrayList<Integer> dimension = getDimensions(varDef.getConstExps());
+            IrType type = getIrType(basic, dimension);
+            IrConstant value = getInitValue(varDef.getInitVal(), type);
+
+            if (value instanceof IrArrayValue irArrayValue) {
+                irArrayValue.fillWithZero();
+            }
+            Symbol symbol = new Symbol(name, value);
+            SymbolManager.addSymbol(symbol);
+            symbol.setIrValue(IrBuilder.generateGlobalValue(type, value));
         }
+    }
+
+    public static void visitLocalVarDecl(VarDecl varDecl) {
+
     }
 
     public static IrType getBasicType(BType bType) {
@@ -99,6 +107,31 @@ public class DeclVisitor {
             }
             else if (type.isFloat()) {
                 return IrConstant.toFloatValue(ExpComputer.computeConstExp(constInitVal.getConstExp()));
+            }
+            throw new RuntimeException("type is undefined");
+        }
+    }
+
+    public static IrConstant getInitValue(InitVal initVal, IrType type) {
+        if (type.isArray()) {
+            ArrayList<InitVal> initVals = initVal.getInitVals();
+            IrArrayValue values = new IrArrayValue((IrArrayType) type);
+            for (InitVal initVal1: initVals) {
+                if (initVal1.isExp()) {
+                    values.addBasicValue(ExpComputer.computeExp(initVal1.getExp()));
+                }
+                else {
+                    values.addElementValue(getInitValue(initVal1, ((IrArrayType) type).getElementType()));
+                }
+            }
+            return values;
+        }
+        else {
+            if (type.isInt()) {
+                return IrConstant.toIntValue(ExpComputer.computeExp(initVal.getExp()));
+            }
+            else if (type.isFloat()) {
+                return IrConstant.toFloatValue(ExpComputer.computeExp(initVal.getExp()));
             }
             throw new RuntimeException("type is undefined");
         }

@@ -19,15 +19,18 @@ public class SymbolManager {
             if (symbol != null) {
                 return symbol;
             }
+            table = table.getFather();
         }
         return null;
     }
 
     public static void stepIntoChildTable() {
         curSymbolTable = new SymbolTable(curSymbolTable);
+        dep++;
     }
 
     public static void backToFather() {
         curSymbolTable = curSymbolTable.getFather();
+        dep--;
     }
 }
