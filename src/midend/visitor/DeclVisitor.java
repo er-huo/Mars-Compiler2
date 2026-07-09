@@ -52,11 +52,18 @@ public class DeclVisitor {
             String name = varDef.getIdent();
             ArrayList<Integer> dimension = getDimensions(varDef.getConstExps());
             IrType type = getIrType(basic, dimension);
-            IrConstant value = getInitValue(varDef.getInitVal(), type);
 
-            if (value instanceof IrArrayValue irArrayValue) {
-                irArrayValue.fillWithZero();
+            IrConstant value;
+            if (varDef.hasInitVal()) {
+                value = getInitValue(varDef.getInitVal(), type);
+                if (value instanceof IrArrayValue irArrayValue) {
+                    irArrayValue.fillWithZero();
+                }
             }
+            else {
+                value = type.zero();
+            }
+
             Symbol symbol = new Symbol(name, value);
             SymbolManager.addSymbol(symbol);
             symbol.setIrValue(IrBuilder.generateGlobalValue(type, value));

@@ -1,5 +1,6 @@
 package midend.llvm.type.derived;
 
+import midend.llvm.constant.IrConstant;
 import midend.llvm.type.IrType;
 
 public class IrPointerType extends IrType {
@@ -7,6 +8,11 @@ public class IrPointerType extends IrType {
 
     IrPointerType(IrType referenceType) {
         this.referenceType = referenceType;
+    }
+
+    @Override
+    public IrConstant zero() {
+        return null;
     }
 
     @Override

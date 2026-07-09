@@ -74,19 +74,16 @@ public class IrArrayValue extends IrConstant {
         if (elementType.isArray()) {
             for (int i = 0; i < len; i++) {
                 if (i >= values.size()) {
-                    values.add(new IrArrayValue((IrArrayType) elementType));
+                    values.add(elementType.zero());
                 }
-                ((IrArrayValue) values.get(i)).fillWithZero();
+                else {
+                    ((IrArrayValue) values.get(i)).fillWithZero();
+                }
             }
         }
         else {
             while (values.size() < type.getLen()) {
-                if (elementType.isInt()) {
-                    values.add(new IrIntValue(0));
-                }
-                else {
-                    values.add(new IrFloatValue(0));
-                }
+                values.add(elementType.zero());
             }
         }
     }
