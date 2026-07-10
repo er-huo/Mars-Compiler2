@@ -84,7 +84,22 @@ public class StmtVisitor {
     }
 
     public static void visitWhileStmt(Stmt stmt) {
+        Cond cond = (Cond) stmt.getComponent(2);
+        Stmt stmt1 = (Stmt) stmt.getComponent(4);
 
+        IrBlock beginBlock = IrBuilder.generateBlock();
+        IrBuilder.generateJumpInstr(beginBlock);
+        IrBuilder.setCurBlock(beginBlock);
+
+        IrBlock whileBlock = IrBuilder.generateBlock();
+        IrBlock followBlock = IrBuilder.generateBlock();
+        ExpVisitor.visitCond(cond, whileBlock, followBlock);
+
+        IrBuilder.setCurBlock(whileBlock);
+        visitStmt(stmt1);
+        IrBuilder.generateJumpInstr(beginBlock);
+
+        IrBuilder.setCurBlock(followBlock);
     }
 
     public static void  visitContinueStmt(Stmt stmt) {
