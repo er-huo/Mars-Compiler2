@@ -1,0 +1,46 @@
+package midend.llvm.instr.cal;
+
+import frontend.lexer.TokenType;
+import midend.llvm.IrValue;
+import midend.llvm.constant.IrConstant;
+import midend.llvm.frame.IrFunction;
+import midend.llvm.instr.IrInstruction;
+import midend.llvm.type.IrTypeFactory;
+
+public class CmpInst extends IrInstruction {
+
+    public enum CmpType {
+        ICMP, FCMP
+    }
+
+    public enum OpType {
+        NE;
+    }
+
+    private CmpType cmpType;
+    private OpType opType;
+    private IrValue lhs;
+    private IrValue rhs;
+
+    public CmpInst(String name, TokenType type, IrValue lhs, IrValue rhs) {
+        super(IrTypeFactory.getBoolType(), name);
+        this.lhs = lhs;
+        this.rhs = rhs;
+        cmpType = lhs.getType().isFloat() ? CmpType.FCMP : CmpType.ICMP;
+        opType = getOpType(type);
+    }
+
+    private OpType getOpType(TokenType type) {
+        return switch (type) {
+            case NE -> OpType.NE;
+            default -> null;
+        };
+    }
+
+    @Override
+    public String toString() {
+        return name + " = " + cmpType.toString().toLowerCase() + " " +
+                opType.toString().toLowerCase() + " " + lhs.getType() + " " +
+                lhs.getName() + " " + rhs.getName();
+    }
+}

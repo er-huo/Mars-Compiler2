@@ -1,11 +1,14 @@
 package midend.llvm;
 
+import frontend.lexer.TokenType;
 import midend.llvm.constant.IrConstant;
 import midend.llvm.frame.IrArgument;
 import midend.llvm.frame.IrBlock;
 import midend.llvm.frame.IrFunction;
 import midend.llvm.frame.IrModule;
 import midend.llvm.global.IrGlobalValue;
+import midend.llvm.instr.IrInstruction;
+import midend.llvm.instr.cal.*;
 import midend.llvm.type.IrType;
 
 import java.util.ArrayList;
@@ -39,6 +42,36 @@ public class IrBuilder {
         IrBlock block = new IrBlock(nameAllocator.getBlockName());
         curFunction.addBlock(block);
         return block;
+    }
+
+    public static FptosiInst generateFptosiInst(IrType type, IrValue value) {
+        FptosiInst fptosiInst = new FptosiInst(type, nameAllocator.getLocalName(), value);
+        curBlock.addInstr(fptosiInst);
+        return fptosiInst;
+    }
+
+    public static SitofpInst generateSitofpInst(IrType type, IrValue value) {
+        SitofpInst sitofpInst = new SitofpInst(type, nameAllocator.getLocalName(), value);
+        curBlock.addInstr(sitofpInst);
+        return  sitofpInst;
+    }
+
+    public static CmpInst generateCmpInst(TokenType type, IrValue lhs, IrValue rhs) {
+        CmpInst cmpInst = new CmpInst(nameAllocator.getLocalName(), type, lhs, rhs);
+        curBlock.addInstr(cmpInst);
+        return cmpInst;
+    }
+
+    public static ZextInst generateZextInst(IrType type, IrValue value) {
+        ZextInst zextInst = new ZextInst(type, nameAllocator.getLocalName(), value);
+        curBlock.addInstr(zextInst);
+        return zextInst;
+    }
+
+    public static BinaryOperator generateBinaryOperator(TokenType type, IrValue lhs, IrValue rhs) {
+        BinaryOperator binaryOperator = new BinaryOperator(nameAllocator.getLocalName(), type, lhs, rhs);
+        curBlock.addInstr(binaryOperator);
+        return binaryOperator;
     }
 
     public static IrModule getIrModule() {

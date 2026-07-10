@@ -2,6 +2,9 @@ package midend.visitor;
 
 import frontend.ast.block.Block;
 import frontend.ast.block.Stmt;
+import frontend.ast.exp.Exp;
+import frontend.ast.exp.LVal;
+import midend.llvm.IrValue;
 import midend.symbol.SymbolManager;
 
 public class StmtVisitor {
@@ -24,7 +27,10 @@ public class StmtVisitor {
     }
 
     public static void visitLValStmt(Stmt stmt) {
+        LVal lVal = (LVal) stmt.getComponent(0);
+        Exp exp = ((Exp) stmt.getComponent(2));
 
+        IrValue value = ExpVisitor.visitExp(exp);
     }
 
     public static void visitExpStmt(Stmt stmt) {

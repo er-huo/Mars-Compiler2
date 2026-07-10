@@ -15,4 +15,8 @@ public class IrValue {
     public IrType getType() {
         return type;
     }
+
+    public String getName() {
+        return name;
+    }
 }
