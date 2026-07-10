@@ -9,6 +9,7 @@ import midend.llvm.frame.IrModule;
 import midend.llvm.global.IrGlobalValue;
 import midend.llvm.instr.branch.BrInst;
 import midend.llvm.instr.branch.JumpInst;
+import midend.llvm.instr.branch.RetInst;
 import midend.llvm.instr.cal.*;
 import midend.llvm.instr.memory.LoadInst;
 import midend.llvm.instr.memory.StoreInst;
@@ -100,6 +101,11 @@ public class IrBuilder {
     public static void generateJumpInstr(IrBlock block) {
         JumpInst jumpInst = new JumpInst(block);
         curBlock.addInstr(jumpInst);
+    }
+
+    public static void generateRetInst(IrValue value) {
+        RetInst retInst = new RetInst(value);
+        curBlock.addInstr(retInst);
     }
 
     public static IrModule getIrModule() {

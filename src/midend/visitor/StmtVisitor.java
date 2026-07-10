@@ -40,7 +40,6 @@ public class StmtVisitor {
         IrValue addr = ExpVisitor.visitLVal(lVal, true);
         IrValue value = ExpVisitor.visitExp(exp);
 
-        System.out.println(((IrPointerType) addr.getType()).getReferenceType());
         value = ExpVisitor.toTargetType(value, ((IrPointerType) addr.getType()).getReferenceType());
         IrBuilder.generateStoreInstr(addr, value);
     }
@@ -111,6 +110,12 @@ public class StmtVisitor {
     }
 
     public static void visitReturnStmt(Stmt stmt) {
-
+        if (stmt.size() == 1) {
+            IrBuilder.generateRetInst(null);
+        }
+        else {
+            Exp exp = (Exp) stmt.getComponent(1);
+            IrBuilder.generateRetInst(ExpVisitor.visitExp(exp));
+        }
     }
 }
