@@ -24,6 +24,7 @@ public class StmtVisitor {
             case CONTINUE_STMT -> visitContinueStmt();
             case BREAK_STMT -> visitBreakStmt();
             case RETURN_STMT -> visitReturnStmt(stmt);
+            default -> {}
         }
     }
 
@@ -45,7 +46,7 @@ public class StmtVisitor {
     }
 
     public static void visitExpStmt(Stmt stmt) {
-
+        ExpVisitor.visitExp((Exp) stmt.getComponent(0));
     }
 
     public static void visitIfStmt(Stmt stmt) {

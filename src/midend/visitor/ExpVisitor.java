@@ -6,7 +6,6 @@ import frontend.ast.token.ValueConst;
 import frontend.lexer.TokenType;
 import midend.llvm.IrBuilder;
 import midend.llvm.IrValue;
-import midend.llvm.constant.IrConstant;
 import midend.llvm.frame.IrBlock;
 import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;

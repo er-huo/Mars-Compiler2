@@ -11,6 +11,7 @@ import midend.llvm.instr.branch.BrInst;
 import midend.llvm.instr.branch.JumpInst;
 import midend.llvm.instr.branch.RetInst;
 import midend.llvm.instr.cal.*;
+import midend.llvm.instr.memory.AllocaInst;
 import midend.llvm.instr.memory.LoadInst;
 import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.type.IrType;
@@ -78,6 +79,12 @@ public class IrBuilder {
         IrBlock block = new IrBlock(nameAllocator.getBlockName());
         curFunction.addBlock(block);
         return block;
+    }
+
+    public static AllocaInst generateAllocaInst(IrType type) {
+        AllocaInst allocaInst = new AllocaInst(type, nameAllocator.getLocalName());
+        curBlock.addInstr(allocaInst);
+        return allocaInst;
     }
 
     public static FptosiInst generateFptosiInst(IrType type, IrValue value) {
