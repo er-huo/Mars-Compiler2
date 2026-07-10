@@ -2,5 +2,5 @@ package midend.llvm.instr.cal;
 
 import midend.llvm.instr.IrInstruction;
 
-public class TruncInst extends IrInstruction {
+public class TruncInst{
 }
