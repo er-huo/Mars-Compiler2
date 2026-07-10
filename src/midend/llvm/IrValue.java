@@ -1,4 +1,18 @@
 package midend.llvm;
 
+import midend.llvm.type.IrType;
+
 public class IrValue {
+
+    protected IrType type;
+    protected String name;
+
+    public IrValue(IrType type, String name) {
+        this.type = type;
+        this.name = name;
+    }
+
+    public IrType getType() {
+        return type;
+    }
 }

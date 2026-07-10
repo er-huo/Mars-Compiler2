@@ -15,4 +15,16 @@ public class BlockItem extends Node {
             addComponent(new Stmt());
         }
     }
+
+    public boolean isDecl() {
+        return getComponent(0) instanceof Decl;
+    }
+
+    public Decl getDecl() {
+        return (Decl) getComponent(0);
+    }
+
+    public Stmt getStmt() {
+        return (Stmt) getComponent(0);
+    }
 }

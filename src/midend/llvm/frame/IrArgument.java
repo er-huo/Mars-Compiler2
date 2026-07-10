@@ -1,29 +1,16 @@
 package midend.llvm.frame;
 
-import midend.IrUser;
 import midend.llvm.IrValue;
 import midend.llvm.type.IrType;
 
-import java.util.ArrayList;
+public class IrArgument extends IrValue {
 
-public class IrArgument extends IrUser {
-    private IrType type;
-    private IrValue value;
-
-    public IrArgument() {
-
+    public IrArgument(IrType type, String name) {
+        super(type, name);
     }
 
-    public void addPara(IrType type, IrValue value) {
-        this.type = type;
-        this.value = value;
-    }
-
-    public IrType getType() {
-        return type;
-    }
-
-    public IrValue getValue() {
-        return value;
+    @Override
+    public String toString() {
+        return type + " " + name;
     }
 }

@@ -21,7 +21,7 @@ public class ConstDef extends Node {
         addComponent(new ConstInitVal());
     }
 
-    public String getName() {
+    public String getIdent() {
         return ((Ident) getComponent(0)).getName();
     }
 

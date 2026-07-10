@@ -4,8 +4,13 @@ import frontend.lexer.TokenType;
 import midend.llvm.IrValue;
 import midend.llvm.constant.basic.IrFloatValue;
 import midend.llvm.constant.basic.IrIntValue;
+import midend.llvm.type.IrType;
 
-public class IrConstant {
+public class IrConstant extends IrValue {
+
+    public IrConstant(IrType type, String name) {
+        super(type, name);
+    }
 
     public static IrConstant computeBinary(TokenType type, IrConstant lhs, IrConstant rhs) {
         if (lhs instanceof IrFloatValue || rhs instanceof IrFloatValue) {

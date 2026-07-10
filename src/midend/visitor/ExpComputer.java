@@ -8,6 +8,14 @@ import frontend.lexer.TokenType;
 import midend.llvm.constant.IrConstant;
 import midend.llvm.constant.basic.IrFloatValue;
 import midend.llvm.constant.basic.IrIntValue;
+import midend.llvm.constant.derived.IrArrayValue;
+import midend.llvm.type.IrType;
+import midend.symbol.Symbol;
+import midend.symbol.SymbolManager;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Queue;
 
 public class ExpComputer {
     public static IrConstant computeConstExp(ConstExp constExp) {
@@ -68,7 +76,21 @@ public class ExpComputer {
     }
 
     public static IrConstant computeLVal(LVal lVal) {
-        return null;
+        String name = lVal.getIdent();
+        Symbol symbol = SymbolManager.getSymbol(name);
+        IrConstant value = symbol.getValue();
+        IrType type = value.getType();
+        if (type.isArray()) {
+            ArrayList<Exp> exps = lVal.getExps();
+            Queue<Integer> index = new ArrayDeque<>();
+            for (Exp exp: exps) {
+                index.offer(IrConstant.getIntValue(ExpComputer.computeExp(exp)));
+            }
+            return ((IrArrayValue) value).getBasicValue(index);
+        }
+        else {
+            return value;
+        }
     }
 
     public static IrConstant computeValueConst(ValueConst valueConst) {

@@ -1,6 +1,6 @@
 package midend.llvm.instr;
 
-import midend.IrUser;
+import midend.llvm.IrValue;
 
-public class IrInstruction extends IrUser {
+public class IrInstruction {
 }

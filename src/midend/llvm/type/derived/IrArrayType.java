@@ -1,5 +1,7 @@
 package midend.llvm.type.derived;
 
+import midend.llvm.constant.IrConstant;
+import midend.llvm.constant.derived.IrArrayValue;
 import midend.llvm.type.IrType;
 
 public class IrArrayType extends IrType {
@@ -17,6 +19,15 @@ public class IrArrayType extends IrType {
 
     public IrType getElementType() {
         return elementType;
+    }
+
+    @Override
+    public IrConstant zero() {
+        IrArrayValue value = new IrArrayValue(this);
+        for (int i = 0; i < len; i++) {
+            value.addElementValue(elementType.zero());
+        }
+        return value;
     }
 
     @Override

@@ -7,6 +7,8 @@ import frontend.ast.token.Ident;
 import frontend.ast.token.TokenNode;
 import frontend.lexer.TokenType;
 
+import java.util.ArrayList;
+
 public class FuncFParam extends Node {
     @Override
     public void parse() {
@@ -21,5 +23,19 @@ public class FuncFParam extends Node {
                 addComponent(new TokenNode());
             }
         }
+    }
+
+    public ArrayList<Exp> getExps() {
+        ArrayList<Exp> exps = new ArrayList<>();
+        for (Node node: components) {
+            if (node instanceof Exp exp) {
+                exps.add(exp);
+            }
+        }
+        return exps;
+    }
+
+    public boolean isPointer() {
+        return size() != 2;
     }
 }

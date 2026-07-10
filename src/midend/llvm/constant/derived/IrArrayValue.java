@@ -1,10 +1,13 @@
 package midend.llvm.constant.derived;
 
 import midend.llvm.constant.IrConstant;
+import midend.llvm.constant.basic.IrFloatValue;
+import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.type.IrType;
 import midend.llvm.type.derived.IrArrayType;
 
 import java.util.ArrayList;
+import java.util.Queue;
 
 public class IrArrayValue extends IrConstant {
     private IrArrayType type;
@@ -12,6 +15,7 @@ public class IrArrayValue extends IrConstant {
     private boolean isEnd = false;
 
     public IrArrayValue(IrArrayType type) {
+        super(type, "anonymous");
         this.type = type;
     }
 
@@ -47,10 +51,54 @@ public class IrArrayValue extends IrConstant {
         }
     }
 
+    public IrConstant getBasicValue(Queue<Integer> index) {
+        if (index.size() == 1) {
+            return values.get(index.peek());
+        }
+        else {
+            int tmp = index.poll();
+            return ((IrArrayValue) values.get(tmp)).getBasicValue(index);
+        }
+    }
+
     public void addElementValue(IrConstant constant) {
         values.add(constant);
         if (constant instanceof IrArrayValue array) {
             array.setEnd();
         }
+    }
+
+    public void fillWithZero() {
+        int len = type.getLen();
+        IrType elementType = type.getElementType();
+        if (elementType.isArray()) {
+            for (int i = 0; i < len; i++) {
+                if (i >= values.size()) {
+                    values.add(elementType.zero());
+                }
+                else {
+                    ((IrArrayValue) values.get(i)).fillWithZero();
+                }
+            }
+        }
+        else {
+            while (values.size() < type.getLen()) {
+                values.add(elementType.zero());
+            }
+        }
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(type).append(' ').append('[');
+        for (int i = 0; i < type.getLen(); i++) {
+            sb.append(values.get(i));
+            if (i + 1 != type.getLen()) {
+                sb.append(", ");
+            }
+        }
+        sb.append(']');
+        return sb.toString();
     }
 }

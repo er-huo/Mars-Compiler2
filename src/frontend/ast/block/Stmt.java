@@ -8,6 +8,8 @@ import frontend.ast.token.TokenNode;
 import frontend.lexer.TokenType;
 
 public class Stmt extends Node {
+    private StmtType type;
+
     @Override
     public void parse() {
         switch (tokenStream.curToken().getType()) {
@@ -16,12 +18,19 @@ public class Stmt extends Node {
             case BREAKTK -> parseBreak();
             case CONTINUETK -> parseContinue();
             case RETURNTK -> parseReturn();
-            case LBRACE -> addComponent(new Block());
             case SEMICN -> addComponent(new TokenNode());
+            case LBRACE -> {
+                addComponent(new Block());
+                type = StmtType.BLOCK_STMT;
+            }
             default -> {
                 if (!isExp()) {
                     addComponent(new LVal());
                     addComponent(new TokenNode());
+                    type = StmtType.LVAL_STMT;
+                }
+                else {
+                    type = StmtType.EXP_STMT;
                 }
                 addComponent(new Exp());
                 addComponent(new TokenNode());
@@ -39,6 +48,7 @@ public class Stmt extends Node {
             addComponent(new TokenNode());
             addComponent(new Stmt());
         }
+        type = StmtType.IF_STMT;
     }
 
     public void parseWhile() {
@@ -47,16 +57,19 @@ public class Stmt extends Node {
         addComponent(new Cond());
         addComponent(new TokenNode());
         addComponent(new Stmt());
+        type = StmtType.WHILE_STMT;
     }
 
     public void parseBreak() {
         addComponent(new TokenNode());
         addComponent(new TokenNode());
+        type = StmtType.BREAK_STMT;
     }
 
     public void parseContinue() {
         addComponent(new TokenNode());
         addComponent(new TokenNode());
+        type = StmtType.CONTINUE_STMT;
     }
 
     public void parseReturn() {
@@ -65,6 +78,7 @@ public class Stmt extends Node {
             addComponent(new Exp());
         }
         addComponent(new TokenNode());
+        type = StmtType.RETURN_STMT;
     }
 
     public boolean isExp() {
@@ -74,5 +88,20 @@ public class Stmt extends Node {
         boolean result = !curTokenMatch(TokenType.ASSIGN);
         tokenStream.rollBack();
         return result;
+    }
+
+    public StmtType getType() {
+        return type;
+    }
+
+    public enum StmtType {
+        BLOCK_STMT,
+        LVAL_STMT,
+        IF_STMT,
+        WHILE_STMT,
+        BREAK_STMT,
+        CONTINUE_STMT,
+        RETURN_STMT,
+        EXP_STMT
     }
 }

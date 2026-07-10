@@ -3,6 +3,7 @@ package midend;
 import CLI.CompileSession;
 import CLI.End;
 import frontend.ast.CompUnit;
+import midend.llvm.IrBuilder;
 import midend.llvm.frame.IrModule;
 import midend.visitor.Visitor;
 import util.IO;
@@ -11,7 +12,6 @@ import java.io.IOException;
 
 public class MidEnd extends End {
     private CompUnit compUnit;
-    private IrModule irModule = new IrModule();
 
     public MidEnd(CompileSession session) {
         super(session);
@@ -21,15 +21,10 @@ public class MidEnd extends End {
         this.compUnit = compUnit;
     }
 
-    public IrModule getIrModule(IrModule irModule) {
-        return irModule;
-    }
-
     @Override
     public void work() throws IOException {
-        Visitor.setIrModule(irModule);
         Visitor.visit(compUnit);
-
+        IrModule irModule = IrBuilder.getIrModule();
         dump(IO.Type.IR, irModule);
     }
 }
