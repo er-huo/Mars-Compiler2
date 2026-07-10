@@ -1,5 +1,6 @@
 package midend.llvm.frame;
 
+import frontend.ast.block.Block;
 import midend.llvm.IrValue;
 import midend.llvm.type.IrType;
 
@@ -27,6 +28,9 @@ public class IrFunction extends IrValue {
         sb.append(this.arguments.stream().map(IrArgument::toString).
                 collect(Collectors.joining(", ")));
         sb.append(") {\n");
+        for (IrBlock block: blocks) {
+            sb.append(block);
+        }
         sb.append("}\n");
         return sb.toString();
     }

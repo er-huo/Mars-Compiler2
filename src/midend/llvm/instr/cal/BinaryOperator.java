@@ -24,14 +24,18 @@ public class BinaryOperator extends IrInstruction {
     public OpType getOpType(TokenType type) {
         boolean isFloat = this.type.isFloat();
         return switch (type) {
-            case PLUS -> isFloat ? OpType.ADD : OpType.FADD;
-            case MINUS -> isFloat ? OpType.SUB : OpType.FSUB;
+            case PLUS -> isFloat ? OpType.FADD : OpType.ADD;
+            case MINUS -> isFloat ? OpType.FSUB : OpType.SUB;
+            case MUL -> isFloat ? OpType.FMUL : OpType.MUL;
+            case DIV -> isFloat ? OpType.FDIV : OpType.SDIV;
+            case MOD -> isFloat ? OpType.FREM : OpType.SREM;
             default -> null;
         };
     }
 
     @Override
     public String toString() {
-        return name + " = " + opType.toString().toLowerCase() + " " + type + " " + lhs + " " + rhs;
+        return name + " = " + opType.toString().toLowerCase() + " " + type
+                + " " + lhs.getName() + ", " + rhs.getName();
     }
 }

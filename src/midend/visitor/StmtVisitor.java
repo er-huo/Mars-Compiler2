@@ -4,7 +4,11 @@ import frontend.ast.block.Block;
 import frontend.ast.block.Stmt;
 import frontend.ast.exp.Exp;
 import frontend.ast.exp.LVal;
+import midend.llvm.IrBuilder;
 import midend.llvm.IrValue;
+import midend.llvm.constant.IrConstant;
+import midend.llvm.type.basic.IrIntType;
+import midend.llvm.type.derived.IrPointerType;
 import midend.symbol.SymbolManager;
 
 public class StmtVisitor {
@@ -30,7 +34,12 @@ public class StmtVisitor {
         LVal lVal = (LVal) stmt.getComponent(0);
         Exp exp = ((Exp) stmt.getComponent(2));
 
+        IrValue addr = ExpVisitor.visitLVal(lVal, true);
         IrValue value = ExpVisitor.visitExp(exp);
+
+        System.out.println(((IrPointerType) addr.getType()).getReferenceType());
+        value = ExpVisitor.toTargetType(value, ((IrPointerType) addr.getType()).getReferenceType());
+        IrBuilder.generateStoreInstr(addr, value);
     }
 
     public static void visitExpStmt(Stmt stmt) {

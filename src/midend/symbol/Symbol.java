@@ -29,4 +29,8 @@ public class Symbol {
     public IrConstant getValue() {
         return value;
     }
+
+    public IrValue getIrValue() {
+        return irValue;
+    }
 }

@@ -9,7 +9,10 @@ import midend.llvm.frame.IrModule;
 import midend.llvm.global.IrGlobalValue;
 import midend.llvm.instr.IrInstruction;
 import midend.llvm.instr.cal.*;
+import midend.llvm.instr.memory.LoadInst;
+import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.type.IrType;
+import midend.llvm.type.derived.IrPointerType;
 
 import java.util.ArrayList;
 
@@ -72,6 +75,17 @@ public class IrBuilder {
         BinaryOperator binaryOperator = new BinaryOperator(nameAllocator.getLocalName(), type, lhs, rhs);
         curBlock.addInstr(binaryOperator);
         return binaryOperator;
+    }
+
+    public static LoadInst generateLoadInstr(IrValue pointer) {
+        LoadInst loadInst = new LoadInst(nameAllocator.getLocalName(), pointer);
+        curBlock.addInstr(loadInst);
+        return loadInst;
+    }
+
+    public static void generateStoreInstr(IrValue addr, IrValue value) {
+        StoreInst storeInst = new StoreInst(addr, value);
+        curBlock.addInstr(storeInst);
     }
 
     public static IrModule getIrModule() {
