@@ -16,6 +16,7 @@ import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.type.IrType;
 
 import java.util.ArrayList;
+import java.util.Stack;
 
 public class IrBuilder {
     private static IrModule irModule = new IrModule();
@@ -24,8 +25,35 @@ public class IrBuilder {
     private static IrFunction curFunction;
     private static IrBlock curBlock;
 
+    private static Stack<IrBlock> continueStk = new Stack<>();
+    private static Stack<IrBlock> breakStk = new Stack<>();
+
     public static void setCurBlock(IrBlock block) {
         IrBuilder.curBlock = block;
+    }
+
+    public static void pushContinueStk(IrBlock block) {
+        continueStk.push(block);
+    }
+
+    public static void pushBreakStk(IrBlock block) {
+        breakStk.push(block);
+    }
+
+    public static IrBlock getTopContinueBlock() {
+        return continueStk.peek();
+    }
+
+    public static IrBlock getTopBreakBlock() {
+        return breakStk.peek();
+    }
+
+    public static void popContinueStk() {
+        continueStk.pop();
+    }
+
+    public static void popBreakStk() {
+        breakStk.pop();
     }
 
     public static IrGlobalValue generateGlobalValue(IrType type, IrConstant value) {

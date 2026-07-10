@@ -21,8 +21,8 @@ public class StmtVisitor {
             case EXP_STMT -> visitExpStmt(stmt);
             case IF_STMT -> visitIfStmt(stmt);
             case WHILE_STMT -> visitWhileStmt(stmt);
-            case CONTINUE_STMT -> visitContinueStmt(stmt);
-            case BREAK_STMT -> visitBreakStmt(stmt);
+            case CONTINUE_STMT -> visitContinueStmt();
+            case BREAK_STMT -> visitBreakStmt();
             case RETURN_STMT -> visitReturnStmt(stmt);
         }
     }
@@ -95,18 +95,22 @@ public class StmtVisitor {
         ExpVisitor.visitCond(cond, whileBlock, followBlock);
 
         IrBuilder.setCurBlock(whileBlock);
+        IrBuilder.pushContinueStk(beginBlock);
+        IrBuilder.pushBreakStk(followBlock);
         visitStmt(stmt1);
+        IrBuilder.popContinueStk();
+        IrBuilder.popBreakStk();
         IrBuilder.generateJumpInstr(beginBlock);
 
         IrBuilder.setCurBlock(followBlock);
     }
 
-    public static void  visitContinueStmt(Stmt stmt) {
-
+    public static void  visitContinueStmt() {
+        IrBuilder.generateJumpInstr(IrBuilder.getTopContinueBlock());
     }
 
-    public static void visitBreakStmt(Stmt stmt) {
-
+    public static void visitBreakStmt() {
+        IrBuilder.generateJumpInstr(IrBuilder.getTopBreakBlock());
     }
 
     public static void visitReturnStmt(Stmt stmt) {
