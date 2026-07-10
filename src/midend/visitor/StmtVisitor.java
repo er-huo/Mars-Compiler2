@@ -2,11 +2,13 @@ package midend.visitor;
 
 import frontend.ast.block.Block;
 import frontend.ast.block.Stmt;
+import frontend.ast.exp.Cond;
 import frontend.ast.exp.Exp;
 import frontend.ast.exp.LVal;
 import midend.llvm.IrBuilder;
 import midend.llvm.IrValue;
 import midend.llvm.constant.IrConstant;
+import midend.llvm.frame.IrBlock;
 import midend.llvm.type.basic.IrIntType;
 import midend.llvm.type.derived.IrPointerType;
 import midend.symbol.SymbolManager;
@@ -17,6 +19,7 @@ public class StmtVisitor {
             case BLOCK_STMT -> visitBlockStmt(stmt);
             case LVAL_STMT -> visitLValStmt(stmt);
             case EXP_STMT -> visitExpStmt(stmt);
+            case IF_STMT -> visitIfStmt(stmt);
             case WHILE_STMT -> visitWhileStmt(stmt);
             case CONTINUE_STMT -> visitContinueStmt(stmt);
             case BREAK_STMT -> visitBreakStmt(stmt);
@@ -44,6 +47,40 @@ public class StmtVisitor {
 
     public static void visitExpStmt(Stmt stmt) {
 
+    }
+
+    public static void visitIfStmt(Stmt stmt) {
+        Cond cond = (Cond) stmt.getComponent(2);
+        Stmt stmt1 = (Stmt) stmt.getComponent(4);
+        IrBlock ifBlock = IrBuilder.generateBlock();
+
+        if (stmt.size() != 5) {
+            IrBlock elseBlock = IrBuilder.generateBlock();
+            ExpVisitor.visitCond(cond, ifBlock, elseBlock);
+
+            IrBuilder.setCurBlock(ifBlock);
+            visitStmt(stmt1);
+
+            IrBlock followBlock = IrBuilder.generateBlock();
+            IrBuilder.generateJumpInstr(followBlock);
+
+            Stmt stmt2 = (Stmt) stmt.getComponent(6);
+            IrBuilder.setCurBlock(elseBlock);
+            visitStmt(stmt2);
+            IrBuilder.generateJumpInstr(followBlock);
+
+            IrBuilder.setCurBlock(followBlock);
+        }
+        else {
+            IrBlock followBlock = IrBuilder.generateBlock();
+            ExpVisitor.visitCond(cond, ifBlock, followBlock);
+
+            IrBuilder.setCurBlock(ifBlock);
+            visitStmt(stmt1);
+            IrBuilder.generateJumpInstr(followBlock);
+
+            IrBuilder.setCurBlock(followBlock);
+        }
     }
 
     public static void visitWhileStmt(Stmt stmt) {

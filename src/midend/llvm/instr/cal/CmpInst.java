@@ -1,5 +1,6 @@
 package midend.llvm.instr.cal;
 
+import frontend.ast.exp.LAndExp;
 import frontend.lexer.TokenType;
 import midend.llvm.IrValue;
 import midend.llvm.constant.IrConstant;
@@ -14,7 +15,7 @@ public class CmpInst extends IrInstruction {
     }
 
     public enum OpType {
-        NE;
+        NE, EQ, SGT, SGE, SLT, SLE
     }
 
     private CmpType cmpType;
@@ -33,6 +34,11 @@ public class CmpInst extends IrInstruction {
     private OpType getOpType(TokenType type) {
         return switch (type) {
             case NE -> OpType.NE;
+            case EQ -> OpType.EQ;
+            case GE -> OpType.SGE;
+            case GT -> OpType.SGT;
+            case LE -> OpType.SLE;
+            case LT -> OpType.SLT;
             default -> null;
         };
     }
@@ -41,6 +47,6 @@ public class CmpInst extends IrInstruction {
     public String toString() {
         return name + " = " + cmpType.toString().toLowerCase() + " " +
                 opType.toString().toLowerCase() + " " + lhs.getType() + " " +
-                lhs.getName() + " " + rhs.getName();
+                lhs.getName() + ", " + rhs.getName();
     }
 }

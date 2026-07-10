@@ -7,12 +7,12 @@ import midend.llvm.frame.IrBlock;
 import midend.llvm.frame.IrFunction;
 import midend.llvm.frame.IrModule;
 import midend.llvm.global.IrGlobalValue;
-import midend.llvm.instr.IrInstruction;
+import midend.llvm.instr.branch.BrInst;
+import midend.llvm.instr.branch.JumpInst;
 import midend.llvm.instr.cal.*;
 import midend.llvm.instr.memory.LoadInst;
 import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.type.IrType;
-import midend.llvm.type.derived.IrPointerType;
 
 import java.util.ArrayList;
 
@@ -22,6 +22,10 @@ public class IrBuilder {
 
     private static IrFunction curFunction;
     private static IrBlock curBlock;
+
+    public static void setCurBlock(IrBlock block) {
+        IrBuilder.curBlock = block;
+    }
 
     public static IrGlobalValue generateGlobalValue(IrType type, IrConstant value) {
         IrGlobalValue globalValue = new IrGlobalValue(type, nameAllocator.getGlobalName(), value);
@@ -86,6 +90,16 @@ public class IrBuilder {
     public static void generateStoreInstr(IrValue addr, IrValue value) {
         StoreInst storeInst = new StoreInst(addr, value);
         curBlock.addInstr(storeInst);
+    }
+
+    public static void generateBrInst(IrValue cond, IrBlock trueBlock, IrBlock falseBlock) {
+        BrInst brInst = new BrInst(cond, trueBlock, falseBlock);
+        curBlock.addInstr(brInst);
+    }
+
+    public static void generateJumpInstr(IrBlock block) {
+        JumpInst jumpInst = new JumpInst(block);
+        curBlock.addInstr(jumpInst);
     }
 
     public static IrModule getIrModule() {
