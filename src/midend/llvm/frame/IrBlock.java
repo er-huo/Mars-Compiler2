@@ -19,7 +19,7 @@ public class IrBlock extends IrValue {
     }
 
     public void fixLastStmtIsReturn() {
-        if (!(instructions.getLast() instanceof RetInst)) {
+        if (instructions.isEmpty() || !(instructions.getLast() instanceof RetInst)) {
             instructions.add(new RetInst(null));
         }
     }

@@ -1,14 +1,20 @@
 package midend.visitor;
 
+import frontend.ast.decl.func.FuncRParams;
 import frontend.ast.exp.*;
+import frontend.ast.token.Ident;
 import frontend.ast.token.TokenNode;
 import frontend.ast.token.ValueConst;
 import frontend.lexer.TokenType;
 import midend.llvm.IrBuilder;
 import midend.llvm.IrValue;
+import midend.llvm.constant.basic.IrIntValue;
+import midend.llvm.frame.IrArgument;
 import midend.llvm.frame.IrBlock;
+import midend.llvm.frame.IrFunction;
 import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;
+import midend.llvm.type.derived.IrPointerType;
 import midend.symbol.Symbol;
 import midend.symbol.SymbolManager;
 
@@ -82,20 +88,93 @@ public class ExpVisitor {
     }
 
     public static IrValue visitLVal(LVal lVal, boolean isAddr) {
-        String name = lVal.getIdent();
-        Symbol symbol = SymbolManager.getSymbol(name);
-        IrValue value = symbol.getIrValue();
-
+        IrValue addr = getLValAddr(lVal);
         if (isAddr) {
-            return value;
+            return addr;
         }
         else {
-            return IrBuilder.generateLoadInstr(value);
+            return IrBuilder.generateLoadInstr(addr);
         }
     }
 
+    private static IrValue getLValAddr(LVal lVal) {
+        String name = lVal.getIdent();
+        Symbol symbol = SymbolManager.getSymbol(name);
+        IrValue addr = symbol.getIrValue();
+        ArrayList<Exp> exps = lVal.getExps();
+
+        boolean isParam = ((IrPointerType) addr.getType()).getReferenceType().isPointer();
+
+        if (isParam) {
+            IrValue rawPtr = IrBuilder.generateLoadInstr(addr);
+            if (exps.isEmpty()) {
+                addr = rawPtr;
+            }
+            else {
+                ArrayList<IrValue> indices = getIndices(exps);
+                addr = IrBuilder.generatePtrGepInst(rawPtr, indices);
+            }
+        }
+        else if (!exps.isEmpty()) {
+            ArrayList<IrValue> indices = getIndices(exps);
+            addr = IrBuilder.generateGepInst(addr, indices); // 有前导0
+        }
+        return addr;
+    }
+
+    private static ArrayList<IrValue> getIndices(ArrayList<Exp> exps) {
+        ArrayList<IrValue> indices = new ArrayList<>();
+        for (Exp exp : exps) {
+            indices.add(toTargetType(visitExp(exp), IrTypeFactory.getIntType()));
+        }
+        return indices;
+    }
+
     public static IrValue visitFunc(UnaryExp2 unaryExp2) {
-        return null;
+        String name = ((Ident) unaryExp2.getComponent(0)).getName();
+        Symbol symbol = SymbolManager.getSymbol(name);
+        IrFunction function = (IrFunction) symbol.getIrValue();
+        ArrayList<IrArgument> params = function.getArguments();
+
+        ArrayList<IrValue> args = new ArrayList<>();
+        if (unaryExp2.getComponent(2) instanceof FuncRParams funcRParams) {
+            ArrayList<Exp> exps = funcRParams.getExps();
+            for (int i = 0; i < exps.size(); i++) {
+                args.add(visitCallArg(exps.get(i), params.get(i).getType()));
+            }
+        }
+
+        return IrBuilder.generateCallInst(function, args);
+    }
+
+    private static IrValue visitCallArg(Exp exp, IrType paramType) {
+        if (paramType.isPointer()) {
+            LVal lVal = extractLVal(exp);
+            return visitArrayArg(lVal, (IrPointerType) paramType);
+        }
+        else {
+            return toTargetType(visitExp(exp), paramType);
+        }
+    }
+
+    private static LVal extractLVal(Exp exp) {
+        AddExp addExp = (AddExp) exp.getComponent(0);
+        MulExp mulExp = (MulExp) addExp.getComponent(0);
+        UnaryExp unaryExp = (UnaryExp) mulExp.getComponent(0);
+        UnaryExp2 unaryExp2 = (UnaryExp2) unaryExp.getComponent(unaryExp.size() - 1);
+        PrimaryExp primaryExp = (PrimaryExp) unaryExp2.getComponent(0);
+        return (LVal) primaryExp.getComponent(0);
+    }
+
+    private static IrValue visitArrayArg(LVal lVal, IrPointerType paramType) {
+        IrValue addr = getLValAddr(lVal);
+        IrType curRef = ((IrPointerType) addr.getType()).getReferenceType();
+        if (curRef.isArray() && curRef != paramType.getReferenceType()) {
+            ArrayList<IrValue> zero = new ArrayList<>();
+            zero.add(new IrIntValue(0));
+            addr = IrBuilder.generateGepInst(addr, zero);
+        }
+        return addr;
     }
 
     public static void visitCond(Cond cond, IrBlock trueBlock, IrBlock falseBlock) {

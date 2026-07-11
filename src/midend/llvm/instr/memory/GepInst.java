@@ -13,19 +13,21 @@ public class GepInst extends IrInstruction {
 
     private ArrayList<IrValue> index;
     private IrValue pointer;
+    private boolean hasLeadingZero;
 
-    public GepInst(String name, IrValue pointer, ArrayList<IrValue> index) {
+    public GepInst(String name, IrValue pointer, ArrayList<IrValue> index, boolean hasLeadingZero) {
         super(IrTypeFactory.getVoidType(), name);
         this.pointer = pointer;
         this.index = index;
+        this.hasLeadingZero = hasLeadingZero;
         setType(computeType());
     }
 
     private IrType computeType() {
         IrPointerType pointer = (IrPointerType) this.pointer.getType();
-        IrArrayType referenceType;
-        for (int i = 0; i < index.size(); i++) {
-            referenceType = (IrArrayType) pointer.getReferenceType();
+        int start = hasLeadingZero ? 0 : 1;
+        for (int i = start; i < index.size(); i++) {
+            IrArrayType referenceType = (IrArrayType) pointer.getReferenceType();
             pointer = IrTypeFactory.getPointerType(referenceType.getElementType());
         }
         return pointer;
@@ -40,9 +42,11 @@ public class GepInst extends IrInstruction {
         IrPointerType ptrType = (IrPointerType) pointer.getType();
         IrType sourceType = ptrType.getReferenceType();
         sb.append(sourceType).append(", ");
-
         sb.append(ptrType).append(" ").append(pointer.getName());
-        sb.append(", i32 0"); //默认0
+
+        if (hasLeadingZero) {
+            sb.append(", i32 0");
+        }
 
         for (IrValue idx : index) {
             sb.append(", ").append(idx.getType()).append(" ").append(idx.getName());

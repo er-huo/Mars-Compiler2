@@ -15,6 +15,7 @@ import midend.llvm.instr.memory.AllocaInst;
 import midend.llvm.instr.memory.GepInst;
 import midend.llvm.instr.memory.LoadInst;
 import midend.llvm.instr.memory.StoreInst;
+import midend.llvm.instr.other.CallInst;
 import midend.llvm.type.IrType;
 
 import java.util.ArrayList;
@@ -125,9 +126,21 @@ public class IrBuilder {
     }
 
     public static GepInst generateGepInst(IrValue pointer, ArrayList<IrValue> index) {
-        GepInst gepInst = new GepInst(nameAllocator.getLocalName(), pointer, index);
+        GepInst gepInst = new GepInst(nameAllocator.getLocalName(), pointer, index, true);
         curBlock.addInstr(gepInst);
         return gepInst;
+    }
+
+    public static GepInst generatePtrGepInst(IrValue pointer, ArrayList<IrValue> index) {
+        GepInst gepInst = new GepInst(nameAllocator.getLocalName(), pointer, index, false);
+        curBlock.addInstr(gepInst);
+        return gepInst;
+    }
+
+    public static CallInst generateCallInst(IrFunction function, ArrayList<IrValue> params) {
+        CallInst callInst = new CallInst(nameAllocator.getLocalName(), function, params);
+        curBlock.addInstr(callInst);
+        return callInst;
     }
 
     public static void generateStoreInstr(IrValue addr, IrValue value) {

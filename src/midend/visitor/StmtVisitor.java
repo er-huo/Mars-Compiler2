@@ -115,7 +115,7 @@ public class StmtVisitor {
     }
 
     public static void visitReturnStmt(Stmt stmt) {
-        if (stmt.size() == 1) {
+        if (stmt.size() == 2) {
             IrBuilder.generateRetInst(null);
         }
         else {

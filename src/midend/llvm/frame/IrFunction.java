@@ -19,6 +19,10 @@ public class IrFunction extends IrValue {
         this.arguments = arguments;
     }
 
+    public ArrayList<IrArgument> getArguments() {
+        return arguments;
+    }
+
     public void addBlock(IrBlock block) {
         blocks.add(block);
     }
