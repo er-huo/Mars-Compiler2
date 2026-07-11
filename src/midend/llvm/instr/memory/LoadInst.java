@@ -1,4 +1,19 @@
 package midend.llvm.instr.memory;
 
-public class LoadInst {
+import midend.llvm.IrValue;
+import midend.llvm.instr.IrInstruction;
+import midend.llvm.type.derived.IrPointerType;
+
+public class LoadInst extends IrInstruction {
+    private IrValue pointer;
+
+    public LoadInst(String name, IrValue pointer) {
+        super(((IrPointerType) pointer.getType()).getReferenceType(), name);
+        this.pointer = pointer;
+    }
+
+    @Override
+    public String toString() {
+        return name + " = load " + type + ", " + pointer.getType() + " " + pointer.getName();
+    }
 }

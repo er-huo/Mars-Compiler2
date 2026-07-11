@@ -11,6 +11,15 @@ public class IrPointerType extends IrType {
     }
 
     @Override
+    public boolean isPointer() {
+        return true;
+    }
+
+    public IrType getReferenceType() {
+        return referenceType;
+    }
+
+    @Override
     public IrConstant zero() {
         return null;
     }

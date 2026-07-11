@@ -1,4 +1,18 @@
 package midend.llvm.instr.memory;
 
-public class AllocaInst {
+import midend.llvm.instr.IrInstruction;
+import midend.llvm.type.IrType;
+import midend.llvm.type.IrTypeFactory;
+
+public class AllocaInst extends IrInstruction {
+    private IrType allocateType;
+
+    public AllocaInst(IrType type, String name) {
+        super(IrTypeFactory.getPointerType(type), name);
+        allocateType = type;
+    }
+
+    public String toString() {
+        return name + " = alloca " + allocateType;
+    }
 }

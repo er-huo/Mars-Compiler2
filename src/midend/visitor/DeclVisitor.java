@@ -4,6 +4,7 @@ import frontend.ast.Node;
 import frontend.ast.decl.value.*;
 import frontend.ast.exp.ConstExp;
 import midend.llvm.IrBuilder;
+import midend.llvm.IrValue;
 import midend.llvm.constant.IrConstant;
 import midend.llvm.constant.derived.IrArrayValue;
 import midend.llvm.type.IrType;
@@ -71,7 +72,21 @@ public class DeclVisitor {
     }
 
     public static void visitLocalVarDecl(VarDecl varDecl) {
+        IrType basic = getBasicType((BType) varDecl.getComponent(0));
+        ArrayList<VarDef> varDefs = varDecl.getVarDefs();
+        for (VarDef varDef: varDefs) {
+            String name = varDef.getIdent();
+            ArrayList<Integer> dimension = getDimensions(varDef.getConstExps());
+            IrType type = getIrType(basic, dimension);
+            IrValue addr = IrBuilder.generateAllocaInst(type);
+            Symbol symbol = new Symbol(name);
+            SymbolManager.addSymbol(symbol);
+            symbol.setIrValue(addr);
 
+            if (varDef.hasInitVal()) {
+                // TODO
+            }
+        }
     }
 
     public static IrType getBasicType(BType bType) {
