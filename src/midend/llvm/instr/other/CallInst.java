@@ -1,6 +1,46 @@
 package midend.llvm.instr.other;
 
+import midend.llvm.IrValue;
+import midend.llvm.frame.IrFunction;
 import midend.llvm.instr.IrInstruction;
+import midend.llvm.type.basic.IrVoidType;
 
-public class CallInst {
+import java.util.ArrayList;
+
+public class CallInst extends IrInstruction {
+    private IrFunction function;
+    private ArrayList<IrValue> paras;
+
+    public CallInst(String name, IrFunction irFunction, ArrayList<IrValue> paras) {
+        super(irFunction.getType(), name);
+        this.function = irFunction;
+        this.paras = paras;
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+
+        if (!(getType() instanceof IrVoidType)) {
+            sb.append(getName()).append(" = ");
+        }
+        sb.append("call ");
+        if (function.isVarArg()) {
+            sb.append(function.getSignature()).append(" ");
+        }
+        else {
+            sb.append(getType()).append(" ");
+        }
+        sb.append(function.getName());
+        sb.append("(");
+        for (int i = 0; i < paras.size(); i++) {
+            if (i > 0) sb.append(", ");
+            IrValue para = paras.get(i);
+            sb.append(para.getType()).append(" ").append(para.getName());
+        }
+        sb.append(")");
+
+        return sb.toString();
+    }
+
 }

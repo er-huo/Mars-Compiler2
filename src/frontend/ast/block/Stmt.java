@@ -18,7 +18,10 @@ public class Stmt extends Node {
             case BREAKTK -> parseBreak();
             case CONTINUETK -> parseContinue();
             case RETURNTK -> parseReturn();
-            case SEMICN -> addComponent(new TokenNode());
+            case SEMICN -> {
+                addComponent(new TokenNode());
+                type = StmtType.SKIP_STMT;
+            }
             case LBRACE -> {
                 addComponent(new Block());
                 type = StmtType.BLOCK_STMT;
@@ -102,6 +105,7 @@ public class Stmt extends Node {
         BREAK_STMT,
         CONTINUE_STMT,
         RETURN_STMT,
-        EXP_STMT
+        EXP_STMT,
+        SKIP_STMT
     }
 }

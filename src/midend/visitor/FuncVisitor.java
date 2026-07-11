@@ -7,6 +7,7 @@ import frontend.ast.decl.value.BType;
 import frontend.ast.exp.Exp;
 import frontend.ast.token.TokenNode;
 import midend.llvm.IrBuilder;
+import midend.llvm.IrValue;
 import midend.llvm.constant.IrConstant;
 import midend.llvm.frame.IrArgument;
 import midend.llvm.frame.IrFunction;
@@ -25,12 +26,16 @@ public class FuncVisitor {
         SymbolManager.addSymbol(symbol);
 
         SymbolManager.stepIntoChildTable();
-        ArrayList<IrArgument> irArguments = getArguments(funcDef.getFuncParams());
 
-        IrFunction function = IrBuilder.generateFunc(type, name, irArguments);
+        IrFunction function = IrBuilder.generateFunc(type, name);
+        ArrayList<IrArgument> irArguments = getArguments(funcDef.getFuncParams());
+        function.setArguments(irArguments);
+
         symbol.setIrValue(function);
 
         BlockVisitor.visitBlock(funcDef.getBlock());
+        function.fixLastStmtIsReturn();
+
         SymbolManager.backToFather();
     }
 
@@ -57,7 +62,11 @@ public class FuncVisitor {
             Symbol symbol = new Symbol(ident);
             SymbolManager.addSymbol(symbol);
             IrArgument argument = IrBuilder.generateArgument(type);
-            symbol.setIrValue(argument);
+
+            IrValue addr = IrBuilder.generateAllocaInst(type);
+            IrBuilder.generateStoreInstr(addr, argument);
+
+            symbol.setIrValue(addr);
             arguments.add(argument);
         }
         return arguments;

@@ -84,7 +84,8 @@ public class DeclVisitor {
             symbol.setIrValue(addr);
 
             if (varDef.hasInitVal()) {
-                // TODO
+                IrValue value = getVarInit(varDef.getInitVal(), type);
+                storeValue(addr, value);
             }
         }
     }
@@ -156,6 +157,36 @@ public class DeclVisitor {
                 return IrConstant.toFloatValue(ExpComputer.computeExp(initVal.getExp()));
             }
             throw new RuntimeException("type is undefined");
+        }
+    }
+
+    public static IrValue getVarInit(InitVal initVal, IrType type) {
+        if (type.isArray()) {
+            ArrayList<InitVal> initVals = initVal.getInitVals();
+            VarInitializer varInitializer = new VarInitializer((IrArrayType) type);
+            for (InitVal initVal1: initVals) {
+                if (initVal1.isExp()) {
+                    varInitializer.addBasicValue(ExpVisitor.visitExp(initVal1.getExp()));
+                }
+                else {
+                    varInitializer.addElementValue(getVarInit(initVal1, ((IrArrayType) type).getElementType()));
+                }
+            }
+            return varInitializer;
+        }
+        else {
+            return ExpVisitor.toTargetType(ExpVisitor.visitExp(initVal.getExp()), type);
+        }
+    }
+
+    public static void storeValue(IrValue addr, IrValue value) {
+        if (!value.getType().isArray()) {
+            IrBuilder.generateStoreInstr(addr, value);
+        }
+        else {
+            VarInitializer varInitializer = (VarInitializer) value;
+            varInitializer.fillWithZero();
+            varInitializer.storeValue(addr, new ArrayList<>());
         }
     }
 }

@@ -21,6 +21,10 @@ public class IrTypeFactory {
         return BasicTypeFactory.getBoolType();
     }
 
+    public static IrByteType getByteType() {
+        return BasicTypeFactory.getByteType();
+    }
+
     public static IrVoidType getVoidType() {
         return BasicTypeFactory.getVoidType();
     }

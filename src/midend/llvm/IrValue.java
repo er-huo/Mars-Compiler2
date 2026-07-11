@@ -12,6 +12,10 @@ public class IrValue {
         this.name = name;
     }
 
+    public void setType(IrType type) {
+        this.type = type;
+    }
+
     public IrType getType() {
         return type;
     }
