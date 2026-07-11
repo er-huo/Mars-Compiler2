@@ -2,11 +2,13 @@ package midend.llvm;
 
 import frontend.lexer.TokenType;
 import midend.llvm.constant.IrConstant;
+import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.frame.IrArgument;
 import midend.llvm.frame.IrBlock;
 import midend.llvm.frame.IrFunction;
 import midend.llvm.frame.IrModule;
 import midend.llvm.global.IrGlobalValue;
+import midend.llvm.global.IrGlobalString;
 import midend.llvm.instr.branch.BrInst;
 import midend.llvm.instr.branch.JumpInst;
 import midend.llvm.instr.branch.RetInst;
@@ -75,6 +77,24 @@ public class IrBuilder {
         curFunction = function;
         curBlock = generateBlock();
         return function;
+    }
+
+    public static void registerLibFunction(IrFunction function) {
+        irModule.addFunction(function);
+    }
+
+    public static IrGlobalString generateGlobalString(String raw) {
+        IrGlobalString globalString = new IrGlobalString(nameAllocator.getStringName(), raw);
+        irModule.addGlobalString(globalString);
+        return globalString;
+    }
+
+    public static GepInst generateStringGepInst(IrGlobalString globalString) {
+        ArrayList<IrValue> index = new ArrayList<>();
+        index.add(new IrIntValue(0));
+        GepInst gepInst = new GepInst(nameAllocator.getLocalName(), globalString, index, true);
+        curBlock.addInstr(gepInst);
+        return gepInst;
     }
 
     public static IrBlock generateBlock() {

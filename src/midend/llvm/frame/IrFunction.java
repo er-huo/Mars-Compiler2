@@ -10,9 +10,27 @@ import java.util.stream.Collectors;
 public class IrFunction extends IrValue {
     private ArrayList<IrArgument> arguments;
     private ArrayList<IrBlock> blocks = new ArrayList<>();
+    private boolean isLibrary = false;
+    private boolean isVarArg = false;
 
     public IrFunction(IrType type, String name) {
         super(type, name);
+    }
+
+    public void setLibrary(boolean isLibrary) {
+        this.isLibrary = isLibrary;
+    }
+
+    public boolean isLibrary() {
+        return isLibrary;
+    }
+
+    public void setVarArg(boolean isVarArg) {
+        this.isVarArg = isVarArg;
+    }
+
+    public boolean isVarArg() {
+        return isVarArg;
     }
 
     public void setArguments(ArrayList<IrArgument> arguments) {
@@ -27,6 +45,18 @@ public class IrFunction extends IrValue {
         blocks.add(block);
     }
 
+    public String getSignature() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(type).append(" (");
+        sb.append(this.arguments.stream().map(arg -> arg.getType().toString()).
+                collect(Collectors.joining(", ")));
+        if (isVarArg) {
+            sb.append(this.arguments.isEmpty() ? "..." : ", ...");
+        }
+        sb.append(")");
+        return sb.toString();
+    }
+
     public void fixLastStmtIsReturn() {
         if (type instanceof IrVoidType) {
             blocks.getLast().fixLastStmtIsReturn();
@@ -36,6 +66,17 @@ public class IrFunction extends IrValue {
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
+        if (isLibrary) {
+            sb.append("declare ").append(type).append(" ").append(name);
+            sb.append("(");
+            sb.append(this.arguments.stream().map(arg -> arg.getType().toString()).
+                    collect(Collectors.joining(", ")));
+            if (isVarArg) {
+                sb.append(this.arguments.isEmpty() ? "..." : ", ...");
+            }
+            sb.append(")\n");
+            return sb.toString();
+        }
         sb.append("define dso_local ").append(type).append(" ").append(name);
         sb.append("(");
         sb.append(this.arguments.stream().map(IrArgument::toString).

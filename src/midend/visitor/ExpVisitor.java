@@ -12,6 +12,8 @@ import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.frame.IrArgument;
 import midend.llvm.frame.IrBlock;
 import midend.llvm.frame.IrFunction;
+import midend.llvm.frame.LibFunction;
+import midend.llvm.global.IrGlobalString;
 import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;
 import midend.llvm.type.derived.IrPointerType;
@@ -57,7 +59,7 @@ public class ExpVisitor {
     public static IrValue visitUnaryExp(UnaryExp unaryExp) {
         IrValue value = visitUnaryExp2((UnaryExp2) unaryExp.getComponent(unaryExp.size() - 1));
         for (int i = unaryExp.size() - 2; i >= 0; i--) {
-            value = switch (((TokenNode) unaryExp.getComponent(i)).getType()) {
+            value = switch (((TokenNode) unaryExp.getComponent(i).getComponent(0)).getType()) {
                 case NOT -> IrBuilder.generateCmpInst(TokenType.EQ, value, value.getType().zero());
                 case MINUS -> IrBuilder.generateBinaryOperator(TokenType.MINUS, value.getType().zero(), value);
                 default -> value;
@@ -131,9 +133,20 @@ public class ExpVisitor {
     }
 
     public static IrValue visitFunc(UnaryExp2 unaryExp2) {
-        String name = ((Ident) unaryExp2.getComponent(0)).getName();
+        Ident ident = (Ident) unaryExp2.getComponent(0);
+        String name = ident.getName();
         Symbol symbol = SymbolManager.getSymbol(name);
         IrFunction function = (IrFunction) symbol.getIrValue();
+
+        if (name.equals(LibFunction.STARTTIME) || name.equals(LibFunction.STOPTIME)) {
+            ArrayList<IrValue> args = new ArrayList<>();
+            args.add(new IrIntValue(ident.getLineId()));
+            return IrBuilder.generateCallInst(function, args);
+        }
+        if (name.equals(LibFunction.PUTF)) {
+            return visitPutf(function, unaryExp2);
+        }
+
         ArrayList<IrArgument> params = function.getArguments();
 
         ArrayList<IrValue> args = new ArrayList<>();
@@ -145,6 +158,30 @@ public class ExpVisitor {
         }
 
         return IrBuilder.generateCallInst(function, args);
+    }
+
+    private static IrValue visitPutf(IrFunction function, UnaryExp2 unaryExp2) {
+        ArrayList<Exp> exps = ((FuncRParams) unaryExp2.getComponent(2)).getExps();
+
+        ValueConst strConst = extractStringConst(exps.get(0));
+        IrGlobalString globalString = IrBuilder.generateGlobalString(strConst.getName());
+        IrValue formatPtr = IrBuilder.generateStringGepInst(globalString);
+
+        ArrayList<IrValue> args = new ArrayList<>();
+        args.add(formatPtr);
+        for (int i = 1; i < exps.size(); i++) {
+            args.add(visitExp(exps.get(i)));
+        }
+        return IrBuilder.generateCallInst(function, args);
+    }
+
+    private static ValueConst extractStringConst(Exp exp) {
+        AddExp addExp = (AddExp) exp.getComponent(0);
+        MulExp mulExp = (MulExp) addExp.getComponent(0);
+        UnaryExp unaryExp = (UnaryExp) mulExp.getComponent(0);
+        UnaryExp2 unaryExp2 = (UnaryExp2) unaryExp.getComponent(unaryExp.size() - 1);
+        PrimaryExp primaryExp = (PrimaryExp) unaryExp2.getComponent(0);
+        return (ValueConst) primaryExp.getComponent(0);
     }
 
     private static IrValue visitCallArg(Exp exp, IrType paramType) {

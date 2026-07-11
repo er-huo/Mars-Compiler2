@@ -25,7 +25,12 @@ public class CallInst extends IrInstruction {
             sb.append(getName()).append(" = ");
         }
         sb.append("call ");
-        sb.append(getType()).append(" ");
+        if (function.isVarArg()) {
+            sb.append(function.getSignature()).append(" ");
+        }
+        else {
+            sb.append(getType()).append(" ");
+        }
         sb.append(function.getName());
         sb.append("(");
         for (int i = 0; i < paras.size(); i++) {

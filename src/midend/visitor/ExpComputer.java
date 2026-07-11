@@ -49,7 +49,7 @@ public class ExpComputer {
     public static IrConstant computeUnaryExp(UnaryExp unaryExp) {
         IrConstant ans = computeUnaryExp2((UnaryExp2) unaryExp.getComponent(unaryExp.size() - 1));
         for (int i = unaryExp.size() - 2; i >= 0; i--) {
-            TokenType type = ((TokenNode) unaryExp.getComponent(i)).getType();
+            TokenType type = ((TokenNode) unaryExp.getComponent(i).getComponent(0)).getType();
             ans = IrConstant.computeUnary(type, ans);
         }
         return ans;

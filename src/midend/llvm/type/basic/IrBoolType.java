@@ -1,6 +1,7 @@
 package midend.llvm.type.basic;
 
 import midend.llvm.constant.IrConstant;
+import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.type.IrType;
 
 public class IrBoolType extends IrType {
@@ -9,7 +10,7 @@ public class IrBoolType extends IrType {
 
     @Override
     public IrConstant zero() {
-        return null;
+        return new IrIntValue(0);
     }
 
     @Override

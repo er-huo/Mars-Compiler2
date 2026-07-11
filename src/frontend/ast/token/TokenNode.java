@@ -20,6 +20,10 @@ public class TokenNode extends Node {
         return token.getType();
     }
 
+    public int getLineId() {
+        return token.getLineId();
+    }
+
     @Override
     public String toString() {
         return token.toString() + '\n';

@@ -176,21 +176,28 @@ public class Lexer {
             Token token = new Token(name, hashMap.get(name), lineId);
             tokens.addToken(token);
         }
-        else if (name.contains(".")) {
-            Token token = new Token(name, TokenType.FLOATCONST, lineId);
-            tokens.addToken(token);
-        }
-        else if (Character.isDigit(name.charAt(0))) {
-            Token token = new Token(name, TokenType.INTCONST, lineId);
-            tokens.addToken(token);
-        }
         else if (name.charAt(0) == '"') {
             Token token = new Token(name, TokenType.STRINGCONST, lineId);
+            tokens.addToken(token);
+        }
+        else if (Character.isDigit(name.charAt(0)) || name.charAt(0) == '.') {
+            TokenType type = isFloat(name) ? TokenType.FLOATCONST : TokenType.INTCONST;
+            Token token = new Token(name, type, lineId);
             tokens.addToken(token);
         }
         else {
             Token token = new Token(name, TokenType.IDENT, lineId);
             tokens.addToken(token);
         }
+    }
+
+    public boolean isFloat(String name) {
+        return name.contains(".") ||
+                !isHex(name) && (name.contains("e") || name.contains("E")) ||
+                isHex(name) && (name.contains("p") || name.contains("P"));
+    }
+
+    public boolean isHex(String name) {
+        return name.startsWith("0x") || name.startsWith("0X");
     }
 }
