@@ -2,12 +2,13 @@ package midend.llvm.frame;
 
 import midend.llvm.IrValue;
 import midend.llvm.instr.IrInstruction;
+import midend.llvm.instr.branch.RetInst;
 import midend.llvm.type.IrTypeFactory;
 
 import java.util.ArrayList;
 
 public class IrBlock extends IrValue {
-    ArrayList<IrInstruction> instructions = new ArrayList<>();
+    private ArrayList<IrInstruction> instructions = new ArrayList<>();
 
     public IrBlock(String name) {
         super(IrTypeFactory.getVoidType(), name);
@@ -15,6 +16,12 @@ public class IrBlock extends IrValue {
 
     public void addInstr(IrInstruction instruction) {
         instructions.add(instruction);
+    }
+
+    public void fixLastStmtIsReturn() {
+        if (!(instructions.getLast() instanceof RetInst)) {
+            instructions.add(new RetInst(null));
+        }
     }
 
     @Override

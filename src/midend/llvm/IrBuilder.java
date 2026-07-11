@@ -68,8 +68,8 @@ public class IrBuilder {
         return new IrArgument(type, nameAllocator.getLocalName());
     }
 
-    public static IrFunction generateFunc(IrType type, String name, ArrayList<IrArgument> arguments) {
-        IrFunction function = new IrFunction(type, nameAllocator.getFuncName(name), arguments);
+    public static IrFunction generateFunc(IrType type, String name) {
+        IrFunction function = new IrFunction(type, nameAllocator.getFuncName(name));
         irModule.addFunction(function);
         curFunction = function;
         curBlock = generateBlock();
@@ -152,5 +152,9 @@ public class IrBuilder {
 
     public static IrModule getIrModule() {
         return irModule;
+    }
+
+    public static IrFunction getCurFunction() {
+        return curFunction;
     }
 }

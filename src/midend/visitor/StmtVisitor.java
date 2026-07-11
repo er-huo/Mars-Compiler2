@@ -120,7 +120,7 @@ public class StmtVisitor {
         }
         else {
             Exp exp = (Exp) stmt.getComponent(1);
-            IrBuilder.generateRetInst(ExpVisitor.visitExp(exp));
+            IrBuilder.generateRetInst(ExpVisitor.toTargetType(ExpVisitor.visitExp(exp), IrBuilder.getCurFunction().getType()));
         }
     }
 }
