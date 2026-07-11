@@ -1,8 +1,6 @@
 package midend.llvm.constant.derived;
 
 import midend.llvm.constant.IrConstant;
-import midend.llvm.constant.basic.IrFloatValue;
-import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.type.IrType;
 import midend.llvm.type.derived.IrArrayType;
 
