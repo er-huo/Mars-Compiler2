@@ -15,7 +15,8 @@ public class CmpInst extends IrInstruction {
     }
 
     public enum OpType {
-        NE, EQ, SGT, SGE, SLT, SLE
+        NE, EQ, SGT, SGE, SLT, SLE,
+        ONE, OEQ, OGT, OGE, OLT, OLE
     }
 
     private CmpType cmpType;
@@ -32,15 +33,28 @@ public class CmpInst extends IrInstruction {
     }
 
     private OpType getOpType(TokenType type) {
-        return switch (type) {
-            case NE -> OpType.NE;
-            case EQ -> OpType.EQ;
-            case GE -> OpType.SGE;
-            case GT -> OpType.SGT;
-            case LE -> OpType.SLE;
-            case LT -> OpType.SLT;
-            default -> null;
-        };
+        if (cmpType == CmpType.ICMP) {
+            return switch (type) {
+                case NE -> OpType.NE;
+                case EQ -> OpType.EQ;
+                case GE -> OpType.SGE;
+                case GT -> OpType.SGT;
+                case LE -> OpType.SLE;
+                case LT -> OpType.SLT;
+                default -> null;
+            };
+        } else if (cmpType == CmpType.FCMP) {
+            return switch (type) {
+                case NE -> OpType.ONE;
+                case EQ -> OpType.OEQ;
+                case GE -> OpType.OGE;
+                case GT -> OpType.OGT;
+                case LE -> OpType.OLE;
+                case LT -> OpType.OLT;
+                default -> null;
+            };
+        }
+        return null;
     }
 
     @Override
