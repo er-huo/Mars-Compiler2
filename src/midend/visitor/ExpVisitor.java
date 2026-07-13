@@ -61,7 +61,12 @@ public class ExpVisitor {
         for (int i = unaryExp.size() - 2; i >= 0; i--) {
             value = switch (((TokenNode) unaryExp.getComponent(i).getComponent(0)).getType()) {
                 case NOT -> IrBuilder.generateCmpInst(TokenType.EQ, value, value.getType().zero());
-                case MINUS -> IrBuilder.generateBinaryOperator(TokenType.MINUS, value.getType().zero(), value);
+                case MINUS -> {
+                    if (value.getType().isBool()) {
+                        value = IrBuilder.generateZextInst(IrTypeFactory.getIntType(), value);
+                    }
+                    yield IrBuilder.generateBinaryOperator(TokenType.MINUS, value.getType().zero(), value);
+                }
                 default -> value;
             };
         }

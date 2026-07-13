@@ -3,6 +3,7 @@ package midend.llvm.frame;
 import midend.llvm.IrValue;
 import midend.llvm.instr.IrInstruction;
 import midend.llvm.instr.branch.RetInst;
+import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;
 
 import java.util.ArrayList;
@@ -18,9 +19,9 @@ public class IrBlock extends IrValue {
         instructions.add(instruction);
     }
 
-    public void fixLastStmtIsReturn() {
+    public void fixLastStmtIsReturn(IrType type) {
         if (instructions.isEmpty() || !(instructions.getLast() instanceof RetInst)) {
-            instructions.add(new RetInst(null));
+            instructions.add(new RetInst(type.zero()));
         }
     }
 

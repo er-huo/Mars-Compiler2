@@ -7,7 +7,7 @@ public class IrFloatValue extends IrConstant {
     private float value;
 
     public IrFloatValue(float value) {
-        super(IrTypeFactory.getFloatType(), String.valueOf(value));
+        super(IrTypeFactory.getFloatType(), toHexString(value));
         this.value = value;
     }
 
@@ -15,8 +15,13 @@ public class IrFloatValue extends IrConstant {
         return value;
     }
 
+    public static String toHexString(float value) {
+        long bits = Double.doubleToLongBits(value);
+        return String.format("0x%016X", bits);
+    }
+
     @Override
     public String toString() {
-        return type + " " + value;
+        return type + " " + name;
     }
 }

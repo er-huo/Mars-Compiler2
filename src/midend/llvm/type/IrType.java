@@ -12,6 +12,10 @@ public abstract class IrType {
         return false;
     }
 
+    public boolean isBool() {
+        return false;
+    }
+
     public boolean isFloat() {
         return false;
     }

@@ -58,9 +58,7 @@ public class IrFunction extends IrValue {
     }
 
     public void fixLastStmtIsReturn() {
-        if (type instanceof IrVoidType) {
-            blocks.getLast().fixLastStmtIsReturn();
-        }
+        blocks.getLast().fixLastStmtIsReturn(type);
     }
 
     @Override
