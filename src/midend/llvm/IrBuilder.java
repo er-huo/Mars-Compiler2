@@ -37,6 +37,10 @@ public class IrBuilder {
         IrBuilder.curBlock = block;
     }
 
+    public static void fixLastStmtIsReturn() {
+        curBlock.fixLastStmtIsReturn(curFunction.getType());
+    }
+
     public static void pushContinueStk(IrBlock block) {
         continueStk.push(block);
     }

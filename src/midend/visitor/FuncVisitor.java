@@ -34,7 +34,7 @@ public class FuncVisitor {
         symbol.setIrValue(function);
 
         BlockVisitor.visitBlock(funcDef.getBlock());
-        function.fixLastStmtIsReturn();
+        IrBuilder.fixLastStmtIsReturn();
 
         SymbolManager.backToFather();
     }

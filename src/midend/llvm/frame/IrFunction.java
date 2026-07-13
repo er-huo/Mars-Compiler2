@@ -57,10 +57,6 @@ public class IrFunction extends IrValue {
         return sb.toString();
     }
 
-    public void fixLastStmtIsReturn() {
-        blocks.getLast().fixLastStmtIsReturn(type);
-    }
-
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
