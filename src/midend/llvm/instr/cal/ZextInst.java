@@ -12,6 +12,10 @@ public class ZextInst extends IrInstruction {
         this.value = value;
     }
 
+    public IrValue getValue() {
+        return value;
+    }
+
     @Override
     public String toString() {
         return name + " = zext " + value.getType() + " " + value.getName() + " to " + type;

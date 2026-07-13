@@ -24,6 +24,10 @@ public abstract class IrType {
         return false;
     }
 
+    public boolean isVoid() {
+        return false;
+    }
+
     public static IrType computeResultType(IrType lhs, IrType rhs) {
         if (lhs.isFloat()) {
             return lhs;

@@ -25,6 +25,10 @@ public class IrArrayValue extends IrConstant {
         return isEnd;
     }
 
+    public ArrayList<IrConstant> getValues() {
+        return values;
+    }
+
     public void addBasicValue(IrConstant constant) {
         IrType elementType = type.getElementType();
         if (elementType.isArray()) {

@@ -12,6 +12,7 @@ import java.io.IOException;
 
 public class MidEnd extends End {
     private CompUnit compUnit;
+    IrModule irModule;
 
     public MidEnd(CompileSession session) {
         super(session);
@@ -21,10 +22,16 @@ public class MidEnd extends End {
         this.compUnit = compUnit;
     }
 
+    public IrModule getIrModule() {
+        return irModule;
+    }
+
     @Override
     public void work() throws IOException {
         Visitor.visit(compUnit);
         IrModule irModule = IrBuilder.getIrModule();
+
         dump(IO.Type.IR, irModule);
+        this.irModule = irModule;
     }
 }

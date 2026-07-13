@@ -8,6 +8,11 @@ public class IrVoidType extends IrType {
     IrVoidType() {};
 
     @Override
+    public boolean isVoid() {
+        return true;
+    }
+
+    @Override
     public IrConstant zero() {
         return null;
     }

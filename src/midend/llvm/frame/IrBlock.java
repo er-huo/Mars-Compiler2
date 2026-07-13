@@ -19,6 +19,10 @@ public class IrBlock extends IrValue {
         instructions.add(instruction);
     }
 
+    public ArrayList<IrInstruction> getInstructions() {
+        return instructions;
+    }
+
     public void fixLastStmtIsReturn(IrType type) {
         if (instructions.isEmpty() || !(instructions.getLast() instanceof RetInst)) {
             instructions.add(new RetInst(type.zero()));

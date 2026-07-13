@@ -12,6 +12,10 @@ public class LoadInst extends IrInstruction {
         this.pointer = pointer;
     }
 
+    public IrValue getPointer() {
+        return pointer;
+    }
+
     @Override
     public String toString() {
         return name + " = load " + type + ", " + pointer.getType() + " " + pointer.getName();

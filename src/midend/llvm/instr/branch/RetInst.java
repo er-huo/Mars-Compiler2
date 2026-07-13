@@ -12,6 +12,10 @@ public class RetInst extends IrInstruction {
         this.value = value;
     }
 
+    public IrValue getValue() {
+        return value;
+    }
+
     @Override
     public String toString() {
         return "ret " + (value == null ? "void" : value.getType() + " " + value.getName());

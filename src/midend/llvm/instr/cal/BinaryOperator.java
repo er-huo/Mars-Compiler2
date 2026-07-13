@@ -33,6 +33,18 @@ public class BinaryOperator extends IrInstruction {
         };
     }
 
+    public OpType getOpType() {
+        return opType;
+    }
+
+    public IrValue getLhs() {
+        return lhs;
+    }
+
+    public IrValue getRhs() {
+        return rhs;
+    }
+
     @Override
     public String toString() {
         return name + " = " + opType.toString().toLowerCase() + " " + type

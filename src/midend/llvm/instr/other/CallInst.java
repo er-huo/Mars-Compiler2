@@ -17,6 +17,14 @@ public class CallInst extends IrInstruction {
         this.paras = paras;
     }
 
+    public IrFunction getFunction() {
+        return function;
+    }
+
+    public ArrayList<IrValue> getParas() {
+        return paras;
+    }
+
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

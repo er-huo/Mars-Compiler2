@@ -17,6 +17,18 @@ public class BrInst extends IrInstruction {
         this.falseBlock = falseBlock;
     }
 
+    public IrValue getCond() {
+        return cond;
+    }
+
+    public IrBlock getTrueBlock() {
+        return trueBlock;
+    }
+
+    public IrBlock getFalseBlock() {
+        return falseBlock;
+    }
+
     public String toString() {
         return "br i1 " + cond.getName() +
                 ", label %" + trueBlock.getName() + ", label %" + falseBlock.getName();

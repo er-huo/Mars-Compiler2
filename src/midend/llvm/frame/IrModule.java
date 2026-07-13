@@ -22,6 +22,18 @@ public class IrModule {
         functions.add(function);
     }
 
+    public ArrayList<IrFunction> getFunctions() {
+        return functions;
+    }
+
+    public ArrayList<IrGlobalValue> getGlobalValues() {
+        return globalValues;
+    }
+
+    public ArrayList<IrGlobalString> getGlobalStrings() {
+        return globalStrings;
+    }
+
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
