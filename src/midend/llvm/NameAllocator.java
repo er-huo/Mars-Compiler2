@@ -8,7 +8,7 @@ public class NameAllocator {
     private final String LOCAL_PREFIX = "%l";
     private final String FUNC_PREFIX = "@f";
     private final String BLOCK_PREFIX = "b";
-    private final String STRING_PREFIX = "@s";
+    private final String STRING_PREFIX = "@str";
 
     private int globalCnt = 0;
     private int localCnt = 0;

@@ -73,7 +73,7 @@ public class Translator {
 
     public void translate(IrModule module) {
         for (IrGlobalString str : module.getGlobalStrings()) {
-            RiscvBuilder.addData(new RiscvAsciz(str.getName(), str.getOriginString()));
+            RiscvBuilder.addData(new RiscvAsciz(RiscvBuilder.label(str.getName()), str.getOriginString()));
         }
 
         for (IrGlobalValue global : module.getGlobalValues()) {
