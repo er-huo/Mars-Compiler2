@@ -19,10 +19,10 @@ public class CompileDriver {
 
     public void run(String[] args) throws IOException {
         CompileOptions options = parser.parse(args);
-        if (options.level() == OptLevel.O1) {
-            // 尚未实现优化，遇到 -O1 直接放弃编译，避免误当作已优化产出。
-            return;
-        }
+//        if (options.level() == OptLevel.O1) {
+//            // 尚未实现优化，遇到 -O1 直接放弃编译，避免误当作已优化产出。
+//            return;
+//        }
         session = new CompileSession(options);
         IO.configure(options.testMode(), options.srcPath());
         frontEnd = new FrontEnd(session);
