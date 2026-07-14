@@ -12,6 +12,7 @@ import backend.riscv.text.fake.La;
 import backend.riscv.text.fake.Li;
 import backend.riscv.text.fake.Mv;
 import midend.llvm.IrValue;
+import midend.llvm.constant.basic.IrBoolValue;
 import midend.llvm.constant.basic.IrFloatValue;
 import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.global.IrGlobalValue;
@@ -42,6 +43,10 @@ public class RiscvBuilder {
     public static void loadValueToRegister(IrValue value, Register reg) {
         if (value instanceof IrIntValue intValue) {
             addText(new Li(reg, intValue.getValue()));
+            return;
+        }
+        if (value instanceof IrBoolValue boolValue) {
+            addText(new Li(reg, boolValue.getValue()));
             return;
         }
         if (value instanceof IrGlobalValue globalValue) {
