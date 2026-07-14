@@ -23,11 +23,7 @@ public class IrArrayType extends IrType {
 
     @Override
     public IrConstant zero() {
-        IrArrayValue value = new IrArrayValue(this);
-        for (int i = 0; i < len; i++) {
-            value.addElementValue(elementType.zero());
-        }
-        return value;
+        return new IrArrayValue(this);
     }
 
     @Override

@@ -37,9 +37,6 @@ public class DeclVisitor {
             ArrayList<Integer> dimension = getDimensions(constDef.getConstExps());
             IrType type = getIrType(basic, dimension);
             IrConstant value = getInitValue(constDef.getConstInitVal(), type);
-            if (value instanceof IrArrayValue irArrayValue) {
-                irArrayValue.fillWithZero();
-            }
             Symbol symbol = new Symbol(name, value);
             SymbolManager.addSymbol(symbol);
             symbol.setIrValue(IrBuilder.generateGlobalValue(type, value));
@@ -57,9 +54,6 @@ public class DeclVisitor {
             IrConstant value;
             if (varDef.hasInitVal()) {
                 value = getInitValue(varDef.getInitVal(), type);
-                if (value instanceof IrArrayValue irArrayValue) {
-                    irArrayValue.fillWithZero();
-                }
             }
             else {
                 value = type.zero();

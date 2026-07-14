@@ -54,13 +54,18 @@ public class IrArrayValue extends IrConstant {
     }
 
     public IrConstant getBasicValue(Queue<Integer> index) {
-        if (index.size() == 1) {
-            return values.get(index.peek());
+        int tmp = index.poll();
+        if (tmp >= values.size()) {
+            IrType elementType = type.getElementType();
+            while (elementType.isArray()) {
+                elementType = ((IrArrayType) elementType).getElementType();
+            }
+            return elementType.zero();
         }
-        else {
-            int tmp = index.poll();
-            return ((IrArrayValue) values.get(tmp)).getBasicValue(index);
+        if (index.isEmpty()) {
+            return values.get(tmp);
         }
+        return ((IrArrayValue) values.get(tmp)).getBasicValue(index);
     }
 
     public void addElementValue(IrConstant constant) {
@@ -70,32 +75,24 @@ public class IrArrayValue extends IrConstant {
         }
     }
 
-    public void fillWithZero() {
-        int len = type.getLen();
-        IrType elementType = type.getElementType();
-        if (elementType.isArray()) {
-            for (int i = 0; i < len; i++) {
-                if (i >= values.size()) {
-                    values.add(elementType.zero());
-                }
-                else {
-                    ((IrArrayValue) values.get(i)).fillWithZero();
-                }
-            }
-        }
-        else {
-            while (values.size() < type.getLen()) {
-                values.add(elementType.zero());
-            }
-        }
-    }
-
     @Override
     public String toString() {
+        if (values.isEmpty()) {
+            return type + " zeroinitializer";
+        }
         StringBuilder sb = new StringBuilder();
         sb.append(type).append(' ').append('[');
+        IrType elementType = type.getElementType();
         for (int i = 0; i < type.getLen(); i++) {
-            sb.append(values.get(i));
+            if (i < values.size()) {
+                sb.append(values.get(i));
+            }
+            else if (elementType.isArray()) {
+                sb.append(elementType).append(" zeroinitializer");
+            }
+            else {
+                sb.append(elementType.zero());
+            }
             if (i + 1 != type.getLen()) {
                 sb.append(", ");
             }

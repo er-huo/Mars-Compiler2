@@ -94,23 +94,37 @@ public class Translator {
         IrConstant init = global.getValue();
 
         if (type.isArray()) {
-            List<Integer> flat = new ArrayList<>();
-            flatten(init, flat);
-            RiscvBuilder.addData(new RiscvArray(name, flat));
+            List<RiscvArray.Segment> segments = new ArrayList<>();
+            flatten(init, 0, segments);
+            int totalWords = TypeSize.sizeOf(type) / 4;
+            RiscvBuilder.addData(new RiscvArray(name, segments, totalWords));
         } else {
             RiscvBuilder.addData(new RiscvWord(name, constBits(init)));
         }
     }
 
-    private void flatten(IrConstant constant, List<Integer> out) {
+    private int flatten(IrConstant constant, int offset, List<RiscvArray.Segment> out) {
         if (constant instanceof IrArrayValue arrayValue) {
+            IrArrayType arrayType = (IrArrayType) arrayValue.getType();
+            IrType elementType = arrayType.getElementType();
+            int elementWords = TypeSize.sizeOf(elementType) / 4;
             ArrayList<IrConstant> values = arrayValue.getValues();
-            for (IrConstant value: values) {
-                flatten(value, out);
+            int cur = offset;
+            for (int i = 0; i < arrayType.getLen(); i++) {
+                if (i < values.size()) {
+                    cur = flatten(values.get(i), cur, out);
+                } else {
+                    int remainingWords = (arrayType.getLen() - i) * elementWords;
+                    return cur + remainingWords;
+                }
             }
-        } else {
-            out.add(constBits(constant));
+            return cur;
         }
+        int bits = constBits(constant);
+        if (bits != 0) {
+            out.add(new RiscvArray.Segment(offset, bits));
+        }
+        return offset + 1;
     }
 
     private int constBits(IrConstant constant) {
