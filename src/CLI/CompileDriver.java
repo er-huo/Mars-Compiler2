@@ -1,6 +1,7 @@
 package CLI;
 
 import backend.BackEnd;
+import backend.RiscvModule;
 import frontend.FrontEnd;
 import midend.MidEnd;
 import util.IO;
@@ -28,6 +29,10 @@ public class CompileDriver {
         backEnd = new BackEnd(session);
         backEnd.setIrModule(midEnd.getIrModule());
         backEnd.run();
+
+        RiscvModule riscvModule = backEnd.getRiscvModule();
+        IO.directWrite(session.getDstPath(), riscvModule.toString());
+
     }
 
     public CompileSession getSession() {

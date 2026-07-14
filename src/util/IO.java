@@ -40,6 +40,10 @@ public class IO {
         Files.writeString(target, content, StandardCharsets.UTF_8);
     }
 
+    public static void directWrite(Path path, String content) throws IOException {
+        Files.writeString(path, content, StandardCharsets.UTF_8);
+    }
+
     public static void configure(boolean testMode, Path srcPath) {
         IO.testMode = testMode;
         IO.testSrcPath = srcPath;
