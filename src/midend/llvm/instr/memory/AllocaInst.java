@@ -12,6 +12,10 @@ public class AllocaInst extends IrInstruction {
         allocateType = type;
     }
 
+    public IrType getAllocateType() {
+        return allocateType;
+    }
+
     public String toString() {
         return name + " = alloca " + allocateType;
     }

@@ -13,6 +13,10 @@ public class IrGlobalValue extends IrValue {
         this.value = value;
     }
 
+    public IrConstant getValue() {
+        return value;
+    }
+
     @Override
     public String toString() {
         return name + " = dso_local global " + value;

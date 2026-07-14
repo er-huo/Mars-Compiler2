@@ -33,6 +33,18 @@ public class GepInst extends IrInstruction {
         return pointer;
     }
 
+    public IrValue getPointer() {
+        return pointer;
+    }
+
+    public ArrayList<IrValue> getIndex() {
+        return index;
+    }
+
+    public boolean hasLeadingZero() {
+        return hasLeadingZero;
+    }
+
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

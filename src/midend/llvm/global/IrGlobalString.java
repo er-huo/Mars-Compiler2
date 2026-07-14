@@ -21,6 +21,10 @@ public class IrGlobalString extends IrValue {
         return string;
     }
 
+    public String getOriginString() {
+        return originString;
+    }
+
     public int getLength() {
         return length;
     }

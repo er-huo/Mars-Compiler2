@@ -12,6 +12,10 @@ public class JumpInst extends IrInstruction {
         this.block = block;
     }
 
+    public IrBlock getBlock() {
+        return block;
+    }
+
     @Override
     public String toString() {
         return "br label %" + block.getName();

@@ -1,5 +1,6 @@
 package CLI;
 
+import backend.BackEnd;
 import frontend.FrontEnd;
 import midend.MidEnd;
 import util.IO;
@@ -13,6 +14,7 @@ public class CompileDriver {
     private CompileSession session;
     private FrontEnd frontEnd;
     private MidEnd midEnd;
+    private BackEnd backEnd;
 
     public void run(String[] args) throws IOException {
         CompileOptions options = parser.parse(args);
@@ -23,6 +25,9 @@ public class CompileDriver {
         midEnd = new MidEnd(session);
         midEnd.setCompUnit(frontEnd.getCompUnit());
         midEnd.run();
+        backEnd = new BackEnd(session);
+        backEnd.setIrModule(midEnd.getIrModule());
+        backEnd.run();
     }
 
     public CompileSession getSession() {

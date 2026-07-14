@@ -57,6 +57,22 @@ public class CmpInst extends IrInstruction {
         return null;
     }
 
+    public CmpType getCmpType() {
+        return cmpType;
+    }
+
+    public OpType getOpType() {
+        return opType;
+    }
+
+    public IrValue getLhs() {
+        return lhs;
+    }
+
+    public IrValue getRhs() {
+        return rhs;
+    }
+
     @Override
     public String toString() {
         return name + " = " + cmpType.toString().toLowerCase() + " " +

@@ -14,6 +14,14 @@ public class StoreInst extends IrInstruction {
         this.value = value;
     }
 
+    public IrValue getAddr() {
+        return addr;
+    }
+
+    public IrValue getValue() {
+        return value;
+    }
+
     @Override
     public String toString() {
         return "store " + value.getType() + " " + value.getName() + ", " + addr.getType() + " " + addr.getName();

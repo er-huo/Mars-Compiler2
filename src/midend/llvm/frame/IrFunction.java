@@ -45,6 +45,10 @@ public class IrFunction extends IrValue {
         blocks.add(block);
     }
 
+    public ArrayList<IrBlock> getBlocks() {
+        return blocks;
+    }
+
     public String getSignature() {
         StringBuilder sb = new StringBuilder();
         sb.append(type).append(" (");

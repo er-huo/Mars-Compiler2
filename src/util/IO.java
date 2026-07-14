@@ -16,6 +16,7 @@ public class IO {
         TOKEN("token"),
         AST("ast"),
         IR("ir"),
+        TARGET("target"),
         LOG("log"),
         REPORT("report"),
         ERROR("error");
