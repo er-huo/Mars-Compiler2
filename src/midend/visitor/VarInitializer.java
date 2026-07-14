@@ -2,6 +2,7 @@ package midend.visitor;
 
 import midend.llvm.IrBuilder;
 import midend.llvm.IrValue;
+import midend.llvm.constant.basic.IrFloatValue;
 import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.instr.memory.GepInst;
 import midend.llvm.type.IrType;
@@ -53,37 +54,28 @@ public class VarInitializer extends IrValue {
         }
     }
 
-    public void fillWithZero() {
-        int len = type.getLen();
-        IrType elementType = type.getElementType();
-        if (elementType.isArray()) {
-            for (int i = 0; i < len; i++) {
-                if (i >= values.size()) {
-                    VarInitializer varInitializer = new VarInitializer((IrArrayType) elementType);
-                    values.add(varInitializer);
-                }
-                ((VarInitializer) values.get(i)).fillWithZero();
-            }
-        }
-        else {
-            while (values.size() < type.getLen()) {
-                values.add(elementType.zero());
-            }
-        }
-    }
-
     public void storeValue(IrValue value, ArrayList<IrValue> index) {
         IrType elementType = type.getElementType();
-        for (int i = 0; i < type.getLen(); i++) {
+        for (int i = 0; i < values.size(); i++) {
             ArrayList<IrValue> nxt = new ArrayList<>(index);
             nxt.add(new IrIntValue(i));
             if (elementType.isArray()) {
                 ((VarInitializer) values.get(i)).storeValue(value, nxt);
             }
-            else {
+            else if (!isZeroLiteral(values.get(i))) {
                 GepInst gepInst = IrBuilder.generateGepInst(value, nxt);
                 IrBuilder.generateStoreInstr(gepInst, ExpVisitor.toTargetType(values.get(i), elementType));
             }
         }
+    }
+
+    private static boolean isZeroLiteral(IrValue value) {
+        if (value instanceof IrIntValue intValue) {
+            return intValue.getValue() == 0;
+        }
+        if (value instanceof IrFloatValue floatValue) {
+            return floatValue.getValue() == 0.0f;
+        }
+        return false;
     }
 }

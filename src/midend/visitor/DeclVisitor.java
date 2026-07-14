@@ -3,10 +3,13 @@ package midend.visitor;
 import frontend.ast.Node;
 import frontend.ast.decl.value.*;
 import frontend.ast.exp.ConstExp;
+import frontend.lexer.TokenType;
 import midend.llvm.IrBuilder;
 import midend.llvm.IrValue;
 import midend.llvm.constant.IrConstant;
+import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.constant.derived.IrArrayValue;
+import midend.llvm.frame.IrBlock;
 import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;
 import midend.llvm.type.derived.IrArrayType;
@@ -179,8 +182,60 @@ public class DeclVisitor {
         }
         else {
             VarInitializer varInitializer = (VarInitializer) value;
-            varInitializer.fillWithZero();
+            emitZeroLoop(addr, (IrArrayType) varInitializer.getType());
             varInitializer.storeValue(addr, new ArrayList<>());
         }
+    }
+
+    private static void emitZeroLoop(IrValue addr, IrArrayType arrayType) {
+        IrType basic = arrayType;
+        int total = 1;
+        while (basic.isArray()) {
+            IrArrayType arr = (IrArrayType) basic;
+            total *= arr.getLen();
+            basic = arr.getElementType();
+        }
+
+        ArrayList<IrValue> zeroIndex = new ArrayList<>();
+        int dims = countDims(arrayType);
+        for (int i = 0; i < dims; i++) {
+            zeroIndex.add(new IrIntValue(0));
+        }
+        IrValue base = IrBuilder.generateGepInst(addr, zeroIndex);
+
+        IrValue counter = IrBuilder.generateAllocaInst(IrTypeFactory.getIntType());
+        IrBuilder.generateStoreInstr(counter, new IrIntValue(0));
+
+        IrBlock condBlock = IrBuilder.generateBlock();
+        IrBuilder.generateJumpInstr(condBlock);
+        IrBuilder.setCurBlock(condBlock);
+
+        IrValue cnt = IrBuilder.generateLoadInstr(counter);
+        IrValue cmp = IrBuilder.generateCmpInst(TokenType.LT, cnt, new IrIntValue(total));
+
+        IrBlock bodyBlock = IrBuilder.generateBlock();
+        IrBlock endBlock = IrBuilder.generateBlock();
+        IrBuilder.generateBrInst(cmp, bodyBlock, endBlock);
+
+        IrBuilder.setCurBlock(bodyBlock);
+        ArrayList<IrValue> stepIndex = new ArrayList<>();
+        stepIndex.add(cnt);
+        IrValue elemAddr = IrBuilder.generatePtrGepInst(base, stepIndex);
+        IrBuilder.generateStoreInstr(elemAddr, basic.zero());
+        IrValue cnt2 = IrBuilder.generateLoadInstr(counter);
+        IrValue next = IrBuilder.generateBinaryOperator(TokenType.PLUS, cnt2, new IrIntValue(1));
+        IrBuilder.generateStoreInstr(counter, next);
+        IrBuilder.generateJumpInstr(condBlock);
+
+        IrBuilder.setCurBlock(endBlock);
+    }
+
+    private static int countDims(IrType type) {
+        int dims = 0;
+        while (type.isArray()) {
+            type = ((IrArrayType) type).getElementType();
+            dims++;
+        }
+        return dims;
     }
 }
