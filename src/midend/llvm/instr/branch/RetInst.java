@@ -5,19 +5,20 @@ import midend.llvm.instr.IrInstruction;
 import midend.llvm.type.IrTypeFactory;
 
 public class RetInst extends IrInstruction {
-    private IrValue value;
-
     public RetInst(IrValue value) {
         super(IrTypeFactory.getVoidType(), "anonymous");
-        this.value = value;
+        if (value != null) {
+            addOperand(value);
+        }
     }
 
     public IrValue getValue() {
-        return value;
+        return getOperandCount() == 0 ? null : getOperand(0);
     }
 
     @Override
     public String toString() {
+        IrValue value = getValue();
         return "ret " + (value == null ? "void" : value.getType() + " " + value.getName());
     }
 }

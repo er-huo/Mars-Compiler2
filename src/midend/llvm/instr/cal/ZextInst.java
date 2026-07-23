@@ -5,19 +5,17 @@ import midend.llvm.instr.IrInstruction;
 import midend.llvm.type.IrType;
 
 public class ZextInst extends IrInstruction {
-    private IrValue value;
-
     public ZextInst(IrType type, String name, IrValue value) {
         super(type, name);
-        this.value = value;
+        addOperand(value);
     }
 
     public IrValue getValue() {
-        return value;
+        return getOperand(0);
     }
 
     @Override
     public String toString() {
-        return name + " = zext " + value.getType() + " " + value.getName() + " to " + type;
+        return name + " = zext " + getValue().getType() + " " + getValue().getName() + " to " + type;
     }
 }

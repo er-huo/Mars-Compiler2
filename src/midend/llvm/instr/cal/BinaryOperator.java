@@ -10,14 +10,12 @@ public class BinaryOperator extends IrInstruction {
         FADD, FSUB, FMUL, FDIV, FREM
     }
 
-    private IrValue lhs;
-    private IrValue rhs;
     private OpType opType;
 
     public BinaryOperator(String name, TokenType type, IrValue lhs, IrValue rhs) {
         super(lhs.getType(), name);
-        this.lhs = lhs;
-        this.rhs = rhs;
+        addOperand(lhs);
+        addOperand(rhs);
         opType = getOpType(type);
     }
 
@@ -38,16 +36,16 @@ public class BinaryOperator extends IrInstruction {
     }
 
     public IrValue getLhs() {
-        return lhs;
+        return getOperand(0);
     }
 
     public IrValue getRhs() {
-        return rhs;
+        return getOperand(1);
     }
 
     @Override
     public String toString() {
         return name + " = " + opType.toString().toLowerCase() + " " + type
-                + " " + lhs.getName() + ", " + rhs.getName();
+                + " " + getLhs().getName() + ", " + getRhs().getName();
     }
 }

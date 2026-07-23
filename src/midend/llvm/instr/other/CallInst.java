@@ -9,12 +9,13 @@ import java.util.ArrayList;
 
 public class CallInst extends IrInstruction {
     private IrFunction function;
-    private ArrayList<IrValue> paras;
 
     public CallInst(String name, IrFunction irFunction, ArrayList<IrValue> paras) {
         super(irFunction.getType(), name);
         this.function = irFunction;
-        this.paras = paras;
+        for (IrValue para : paras) {
+            addOperand(para);
+        }
     }
 
     public IrFunction getFunction() {
@@ -22,6 +23,10 @@ public class CallInst extends IrInstruction {
     }
 
     public ArrayList<IrValue> getParas() {
+        ArrayList<IrValue> paras = new ArrayList<>();
+        for (int i = 0; i < getOperandCount(); i++) {
+            paras.add(getOperand(i));
+        }
         return paras;
     }
 
@@ -41,6 +46,7 @@ public class CallInst extends IrInstruction {
         }
         sb.append(function.getName());
         sb.append("(");
+        ArrayList<IrValue> paras = getParas();
         for (int i = 0; i < paras.size(); i++) {
             if (i > 0) sb.append(", ");
             IrValue para = paras.get(i);

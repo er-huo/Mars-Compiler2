@@ -5,19 +5,17 @@ import midend.llvm.instr.IrInstruction;
 import midend.llvm.type.IrType;
 
 public class FptosiInst extends IrInstruction {
-    private IrValue value;
-
     public FptosiInst(IrType type, String name, IrValue value) {
         super(type, name);
-        this.value = value;
+        addOperand(value);
     }
 
     public IrValue getValue() {
-        return value;
+        return getOperand(0);
     }
 
     @Override
     public String toString() {
-        return name + " = fptosi " + value.getType() + " " + value.getName() + " to " + type;
+        return name + " = fptosi " + getValue().getType() + " " + getValue().getName() + " to " + type;
     }
 }

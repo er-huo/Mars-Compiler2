@@ -11,22 +11,22 @@ import java.util.ArrayList;
 
 public class GepInst extends IrInstruction {
 
-    private ArrayList<IrValue> index;
-    private IrValue pointer;
     private boolean hasLeadingZero;
 
     public GepInst(String name, IrValue pointer, ArrayList<IrValue> index, boolean hasLeadingZero) {
         super(IrTypeFactory.getVoidType(), name);
-        this.pointer = pointer;
-        this.index = index;
+        addOperand(pointer);
+        for (IrValue idx : index) {
+            addOperand(idx);
+        }
         this.hasLeadingZero = hasLeadingZero;
         setType(computeType());
     }
 
     private IrType computeType() {
-        IrPointerType pointer = (IrPointerType) this.pointer.getType();
+        IrPointerType pointer = (IrPointerType) getPointer().getType();
         int start = hasLeadingZero ? 0 : 1;
-        for (int i = start; i < index.size(); i++) {
+        for (int i = start; i < getIndex().size(); i++) {
             IrArrayType referenceType = (IrArrayType) pointer.getReferenceType();
             pointer = IrTypeFactory.getPointerType(referenceType.getElementType());
         }
@@ -34,10 +34,14 @@ public class GepInst extends IrInstruction {
     }
 
     public IrValue getPointer() {
-        return pointer;
+        return getOperand(0);
     }
 
     public ArrayList<IrValue> getIndex() {
+        ArrayList<IrValue> index = new ArrayList<>();
+        for (int i = 1; i < getOperandCount(); i++) {
+            index.add(getOperand(i));
+        }
         return index;
     }
 
@@ -51,16 +55,16 @@ public class GepInst extends IrInstruction {
         sb.append(name).append(" = ");
         sb.append("getelementptr inbounds ");
 
-        IrPointerType ptrType = (IrPointerType) pointer.getType();
+        IrPointerType ptrType = (IrPointerType) getPointer().getType();
         IrType sourceType = ptrType.getReferenceType();
         sb.append(sourceType).append(", ");
-        sb.append(ptrType).append(" ").append(pointer.getName());
+        sb.append(ptrType).append(" ").append(getPointer().getName());
 
         if (hasLeadingZero) {
             sb.append(", i32 0");
         }
 
-        for (IrValue idx : index) {
+        for (IrValue idx : getIndex()) {
             sb.append(", ").append(idx.getType()).append(" ").append(idx.getName());
         }
 

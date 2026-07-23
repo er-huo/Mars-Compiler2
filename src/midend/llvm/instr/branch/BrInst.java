@@ -6,32 +6,28 @@ import midend.llvm.instr.IrInstruction;
 import midend.llvm.type.IrTypeFactory;
 
 public class BrInst extends IrInstruction {
-    private IrValue cond;
-    private IrBlock trueBlock;
-    private IrBlock falseBlock;
-
     public BrInst(IrValue cond, IrBlock trueBlock, IrBlock falseBlock) {
         super(IrTypeFactory.getVoidType(), "anonymous");
-        this.cond = cond;
-        this.trueBlock = trueBlock;
-        this.falseBlock = falseBlock;
+        addOperand(cond);
+        addOperand(trueBlock);
+        addOperand(falseBlock);
     }
 
     public IrValue getCond() {
-        return cond;
+        return getOperand(0);
     }
 
     public IrBlock getTrueBlock() {
-        return trueBlock;
+        return (IrBlock) getOperand(1);
     }
 
     public IrBlock getFalseBlock() {
-        return falseBlock;
+        return (IrBlock) getOperand(2);
     }
 
     public String toString() {
-        return "br i1 " + cond.getName() +
-                ", label %" + trueBlock.getName() + ", label %" + falseBlock.getName();
+        return "br i1 " + getCond().getName() +
+                ", label %" + getTrueBlock().getName() + ", label %" + getFalseBlock().getName();
     }
 
 }

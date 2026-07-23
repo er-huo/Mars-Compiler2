@@ -5,19 +5,17 @@ import midend.llvm.instr.IrInstruction;
 import midend.llvm.type.IrTypeFactory;
 
 public class JumpInst extends IrInstruction {
-    private IrBlock block;
-
     public JumpInst(IrBlock block) {
         super(IrTypeFactory.getVoidType(), "anonymous");
-        this.block = block;
+        addOperand(block);
     }
 
     public IrBlock getBlock() {
-        return block;
+        return (IrBlock) getOperand(0);
     }
 
     @Override
     public String toString() {
-        return "br label %" + block.getName();
+        return "br label %" + getBlock().getName();
     }
 }
