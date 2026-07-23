@@ -1,6 +1,5 @@
 package frontend.ast;
 
-import frontend.lexer.Token;
 import frontend.lexer.TokenStream;
 import frontend.lexer.TokenType;
 
