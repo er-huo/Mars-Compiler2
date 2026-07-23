@@ -38,14 +38,14 @@ public class Lexer {
             StringBuilder name = new StringBuilder();
             if (Character.isLetter(ch) || ch == '_') {
                 name.append(ch);
-                while (!isEnd() && (Character.isLetterOrDigit(peek()) || peek() == '_')) {
+                while (Character.isLetterOrDigit(peek()) || peek() == '_') {
                     name.append((char) reader.read());
                 }
             }
             else if (Character.isDigit(ch) || ch == '.') {
                 name.append(ch);
                 boolean isHex = ch == '0' && !isEnd() && (peek() == 'x' || peek() == 'X');
-                while (!isEnd() && (Character.isLetterOrDigit(peek()) || peek() == '.')) {
+                while (Character.isLetterOrDigit(peek()) || peek() == '.') {
                     ch = (char) reader.read();
                     name.append(ch);
                     if ((ch == 'e' || ch == 'E') && !isHex) {
@@ -62,7 +62,7 @@ public class Lexer {
             }
             else if (ch == '=' || ch == '>' || ch == '<' || ch == '!') {
                 name.append(ch);
-                if (!isEnd() && peek() == '=') {
+                if (peek() == '=') {
                     name.append((char) reader.read());
                 }
             }
