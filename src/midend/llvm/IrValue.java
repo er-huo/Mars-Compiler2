@@ -31,4 +31,23 @@ public class IrValue {
     public void addUse(Use use) {
         uses.add(use);
     }
+
+    public void removeUse(Use use) {
+        uses.remove(use);
+    }
+
+    public ArrayList<Use> getUses() {
+        return uses;
+    }
+
+    public void replaceAllUsesWith(IrValue newValue) {
+        if (newValue == this) {
+            return;
+        }
+        for (Use use : uses) {
+            use.setValue(newValue);
+            newValue.addUse(use);
+        }
+        uses.clear();
+    }
 }

@@ -27,4 +27,37 @@ public abstract class User extends IrValue {
     public int getOperandCount() {
         return operands.size();
     }
+
+    public void setOperand(int index, IrValue newValue) {
+        Use use = operands.get(index);
+        IrValue old = use.getValue();
+        if (old == newValue) {
+            return;
+        }
+        if (old != null) {
+            old.removeUse(use);
+        }
+        use.setValue(newValue);
+        if (newValue != null) {
+            newValue.addUse(use);
+        }
+    }
+
+    public void replaceOperand(IrValue oldValue, IrValue newValue) {
+        for (int i = 0; i < operands.size(); i++) {
+            if (operands.get(i).getValue() == oldValue) {
+                setOperand(i, newValue);
+            }
+        }
+    }
+
+    public void dropAllOperands() {
+        for (Use use : operands) {
+            IrValue value = use.getValue();
+            if (value != null) {
+                value.removeUse(use);
+            }
+        }
+        operands.clear();
+    }
 }

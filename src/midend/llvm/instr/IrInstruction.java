@@ -37,4 +37,16 @@ public class IrInstruction extends User {
     public void setBlock(IrBlock block) {
         this.block = block;
     }
+
+    /**
+     * 安全删除本指令：从所在块链表摘除，并断开与所有操作数的 use 联系。
+     * 调用前应确保本指令的结果已无使用者（否则会留下悬挂引用）。
+     */
+    public void removeFromBlock() {
+        if (block != null) {
+            block.removeInstr(this);
+            block = null;
+        }
+        dropAllOperands();
+    }
 }

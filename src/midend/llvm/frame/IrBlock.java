@@ -84,6 +84,24 @@ public class IrBlock extends IrValue {
         return head;
     }
 
+    public void removeInstr(IrInstruction instruction) {
+        IrInstruction prev = instruction.getPrev();
+        IrInstruction next = instruction.getNext();
+        if (prev == null) {
+            head = next;
+        } else {
+            prev.setNext(next);
+        }
+        if (next == null) {
+            tail = prev;
+        } else {
+            next.setPrev(prev);
+        }
+        instruction.setPrev(null);
+        instruction.setNext(null);
+        size--;
+    }
+
     public IrInstruction getLast() {
         return tail;
     }
