@@ -1,7 +1,10 @@
 package midend.llvm.frame;
 
 import midend.llvm.IrValue;
+import midend.llvm.Use;
 import midend.llvm.instr.IrInstruction;
+import midend.llvm.instr.branch.BrInst;
+import midend.llvm.instr.branch.JumpInst;
 import midend.llvm.instr.branch.RetInst;
 import midend.llvm.instr.memory.AllocaInst;
 import midend.llvm.type.IrType;
@@ -17,6 +20,30 @@ public class IrBlock extends IrValue {
 
     public IrBlock(String name) {
         super(IrTypeFactory.getVoidType(), name);
+    }
+
+    public ArrayList<IrBlock> getSuccessors() {
+        ArrayList<IrBlock> result = new ArrayList<>();
+        if (tail instanceof BrInst br) {
+            result.add(br.getTrueBlock());
+            result.add(br.getFalseBlock());
+        } else if (tail instanceof JumpInst jump) {
+            result.add(jump.getTargetBlock());
+        }
+        return result;
+    }
+
+    public ArrayList<IrBlock> getPredecessors() {
+        ArrayList<IrBlock> result = new ArrayList<>();
+        for (Use use : getUses()) {
+            if (use.getUser() instanceof IrInstruction terminator) {
+                IrBlock predecessor = terminator.getBlock();
+                if (predecessor != null && !result.contains(predecessor)) {
+                    result.add(predecessor);
+                }
+            }
+        }
+        return result;
     }
 
     public void addInstr(IrInstruction instruction) {

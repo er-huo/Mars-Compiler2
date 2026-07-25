@@ -10,12 +10,12 @@ public class JumpInst extends IrInstruction {
         addOperand(block);
     }
 
-    public IrBlock getBlock() {
+    public IrBlock getTargetBlock() {
         return (IrBlock) getOperand(0);
     }
 
     @Override
     public String toString() {
-        return "br label %" + getBlock().getName();
+        return "br label %" + getTargetBlock().getName();
     }
 }

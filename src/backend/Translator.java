@@ -260,7 +260,7 @@ public class Translator {
         } else if (instr instanceof BrInst br) {
             translateBr(br);
         } else if (instr instanceof JumpInst jump) {
-            RiscvBuilder.addText(new RiscvJump(jump.getBlock().getName()));
+            RiscvBuilder.addText(new RiscvJump(jump.getTargetBlock().getName()));
         } else if (instr instanceof RetInst ret) {
             translateRet(ret);
         } else if (instr instanceof CallInst call) {
