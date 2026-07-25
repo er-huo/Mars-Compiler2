@@ -113,8 +113,19 @@ public abstract class IrType {
 public class IrValue {
     protected IrType type;   // 该值的类型
     protected String name;   // IR 中的名字（如 %l3、@g0、@getint）
+    ArrayList<Use> uses;     // use-def 链：谁在"用"我
 }
 ```
+
+**use-def 链**（供 `-O1` 优化 pass 做替换/删除，`-O0` 不触及）：
+- `IrValue.uses`：本值被哪些 `Use` 引用（谁用我）。
+- `User extends IrValue`：有返回值可被引用、同时也引用别人的对象（指令等），
+  持 `operands`（我用了谁）。`setOperand/replaceOperand/dropAllOperands` 变更 operand 时
+  **同步维护双向 use-def**，不留悬挂引用。
+- `IrValue.replaceAllUsesWith(v)`：把本值的所有使用重定向到 `v`（mem2reg 把 load
+  替换为 SSA 值的核心）。
+- `IrInstruction.removeFromBlock()`：链表摘除 + `dropAllOperands()`，安全删指令。
+- 详见 `docs/foundation.md`。
 
 继承树：
 
@@ -214,14 +225,23 @@ boolean isVarArg;    // true → 变参（putf）
 
 ### 5.3 IrBlock
 
-基本块，持有指令线性表 `ArrayList<IrInstruction>`。
+基本块，指令以**双向链表**组织（`head`/`tail`/`prev`/`next` + `size`），
+增删指令 O(1)，便于优化 pass 变换。
 
 - 类型为 `void`，名字形如 `b0`。
+- 指令增删：`addInstr`（挂尾）/`linkAtHead`（挂头）/`insertAfterLastAlloca`
+  （挂到已有 alloca 序列之后，保证多个 alloca 保持声明序聚在块首）/`removeInstr`（摘链）。
+- 遍历：`getFirst`/`getLast`；`getInstructions()` 快照成 `ArrayList` 供安全遍历删改。
+- **CFG 边即时计算**（不存储，随 IR 变化自动更新，依赖 use-def 链）：
+  `getSuccessors()` 看末指令（`br`→真/假块，`jump`→目标块，`ret`→空）；
+  `getPredecessors()` 遍历本块 `getUses()`——块作为跳转 operand 被引用，使用者所在块即前驱。
 - `fixLastStmtIsReturn()`：若末指令不是 `RetInst`，追加 `ret void`。
 - `toString()`：`<name>:\n\t<instr>\n...`。
 
-> **注意**：当前实现不做空块删除/不可达块清理，且 `br`/`ret` 之后仍可能追加
-> 指令（未做终结指令唯一性校验）。属于已知简化。
+> **控制流清理**：IR 生成期仍保留"空块/不可达块不清理、终结指令后可能追加冗余指令"
+> 的简化；这些由 **`-O1` 的 `CfgNormalize` pass**（`pass/transform/`）统一规范化
+> ——先截断终结指令后的死指令、再删不可达块。详见 `docs/foundation.md`。
+> `-O0` 直通保留简化形态。
 
 ### 5.4 IrArgument
 
@@ -692,8 +712,11 @@ b0:
 ## 附：关键设计取舍与已知简化
 
 - **形参落地为 alloca**：牺牲少量冗余 load/store，换取 LVal 读写逻辑统一。
+- **alloca 提到 entry 首部**：`generateAllocaInst` 把每个 `alloca` 挂到函数
+  entry 块的 alloca 序列末尾（`insertAfterLastAlloca`，保持声明序），保证所有可提升
+  变量都被 entry 支配——这是 `-O1` mem2reg 支配性分析的前置。语义中性、对后端零影响。
 - **符号表仅生成期有效**：名字解析完即弃，不参与后端。
-- **不做控制流清理**：空块/不可达块/终结指令后的冗余指令未清理，留给后端或
-  后续优化 pass。
+- **控制流清理下沉到 `-O1` pass**：IR 生成期不清空块/不可达块、终结指令后可能有冗余，
+  由 `CfgNormalize`（`pass/transform/`）在 `-O1` 统一规范化；`-O0` 保留简化形态。
 - **`IrBoolType.zero()` 返回 i32 0**：为一元运算对 i1 取零值服务，存在 i1/i32
   的轻微类型不一致，后续经 `toTargetType` 归一。

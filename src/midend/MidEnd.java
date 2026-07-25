@@ -6,6 +6,7 @@ import frontend.ast.CompUnit;
 import midend.llvm.IrBuilder;
 import midend.llvm.frame.IrModule;
 import midend.visitor.Visitor;
+import pass.PassManager;
 import util.IO;
 
 import java.io.IOException;
@@ -30,6 +31,8 @@ public class MidEnd extends End {
     public void work() throws IOException {
         Visitor.visit(compUnit);
         IrModule irModule = IrBuilder.getIrModule();
+
+        PassManager.run(getSession(), irModule);
 
         dump(IO.Type.IR, irModule);
         this.irModule = irModule;
