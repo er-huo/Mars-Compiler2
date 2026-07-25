@@ -5,6 +5,9 @@ import CLI.OptLevel;
 import midend.llvm.frame.IrModule;
 import pass.analysis.DominanceAnalysis;
 import pass.transform.CfgNormalize;
+import pass.transform.DeadCodeElimination;
+import pass.transform.Mem2Reg;
+import pass.transform.PhiSimplify;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +40,10 @@ public class PassManager {
 
     private static void buildPipeline() {
         register(new CfgNormalize(module));
-        register(new DominanceAnalysis(module));
+        DominanceAnalysis dominance = new DominanceAnalysis(module);
+        register(dominance);
+        register(new Mem2Reg(module, dominance));
+        register(new PhiSimplify(module));
+        register(new DeadCodeElimination(module));
     }
 }

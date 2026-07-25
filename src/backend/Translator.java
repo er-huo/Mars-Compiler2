@@ -45,18 +45,24 @@ import midend.llvm.instr.memory.GepInst;
 import midend.llvm.instr.memory.LoadInst;
 import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.instr.other.CallInst;
+import midend.llvm.instr.other.PhiInst;
 import midend.llvm.type.IrType;
 import midend.llvm.type.derived.IrArrayType;
 import midend.llvm.type.derived.IrPointerType;
 import midend.llvm.type.basic.IrVoidType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 public class Translator {
     private static Translator INSTANCE = new Translator();
     private int frameSize;
     private String epilogueLabel;
+    // 每个 Phi 的影子槽偏移：两阶段消解用（阶段1 incoming→影子，阶段2 影子→正式槽）。
+    private final HashMap<PhiInst, Integer> phiShadowOffset = new HashMap<>();
+    private int splitBlockCounter;
+    private final List<Runnable> pendingSplitBlocks = new ArrayList<>();
 
     // 临时寄存器约定：整数用 t0/t1/t2，浮点用 ft0/ft1。
     private static final Register T0 = Register.T0;
@@ -141,6 +147,9 @@ public class Translator {
         StackFrame frame = new StackFrame();
         RiscvBuilder.setCurFrame(frame);
         epilogueLabel = RiscvBuilder.label(function.getName()) + "_epilogue";
+        phiShadowOffset.clear();
+        splitBlockCounter = 0;
+        pendingSplitBlocks.clear();
 
         for (int i = 0; i < maxOutgoingStackArgs(function); i++) {
             frame.allocateAnonymous(8);
@@ -159,6 +168,10 @@ public class Translator {
         for (IrBlock block : function.getBlocks()) {
             RiscvBuilder.addText(new RiscvLabel(block.getName()));
             for (IrInstruction instr : block.getInstructions()) {
+                if (instr instanceof PhiInst) {
+                    // Phi 本身不发码，值由前驱边的消解写入其栈槽。
+                    continue;
+                }
                 translateInstr(instr);
             }
         }
@@ -167,6 +180,11 @@ public class Translator {
         RiscvBuilder.mem(RiscvMem.MemType.LD, Register.RA, Register.SP, raOffset);
         emitAddSp(frameSize);
         RiscvBuilder.addText(new RiscvRet());
+
+        // 拆出的临界边 split 块统一置于 epilogue 之后（RISC-V 无 fall-through 依赖）。
+        for (Runnable emit : pendingSplitBlocks) {
+            emit.run();
+        }
     }
 
     private void prescan(IrFunction function, StackFrame frame) {
@@ -179,6 +197,10 @@ public class Translator {
                     frame.allocate(alloca, TypeSize.sizeOf(alloca.getAllocateType()));
                 } else if (!instr.getType().isVoid()) {
                     frame.allocate(instr, TypeSize.sizeOf(instr.getType()));
+                    if (instr instanceof PhiInst phi) {
+                        // 额外分配影子槽，供两阶段并行复制消解使用。
+                        phiShadowOffset.put(phi, frame.allocateAnonymous(TypeSize.sizeOf(phi.getType())));
+                    }
                 }
             }
         }
@@ -260,7 +282,10 @@ public class Translator {
         } else if (instr instanceof BrInst br) {
             translateBr(br);
         } else if (instr instanceof JumpInst jump) {
-            RiscvBuilder.addText(new RiscvJump(jump.getTargetBlock().getName()));
+            // 唯一后继，非临界边：消解目标块 Phi 后直接跳转。
+            IrBlock target = jump.getTargetBlock();
+            emitPhiCopies(jump.getBlock(), target);
+            RiscvBuilder.addText(new RiscvJump(target.getName()));
         } else if (instr instanceof RetInst ret) {
             translateRet(ret);
         } else if (instr instanceof CallInst call) {
@@ -417,9 +442,75 @@ public class Translator {
     }
 
     private void translateBr(BrInst br) {
+        IrBlock fromBlock = br.getBlock();
         RiscvBuilder.loadValueToRegister(br.getCond(), T0);
-        RiscvBuilder.addText(new RiscvBranch(RiscvBranch.BranchType.BNEZ, T0, br.getTrueBlock().getName()));
-        RiscvBuilder.addText(new RiscvJump(br.getFalseBlock().getName()));
+        String trueTarget = edgeTarget(fromBlock, br.getTrueBlock());
+        String falseTarget = edgeTarget(fromBlock, br.getFalseBlock());
+        RiscvBuilder.addText(new RiscvBranch(RiscvBranch.BranchType.BNEZ, T0, trueTarget));
+        RiscvBuilder.addText(new RiscvJump(falseTarget));
+    }
+
+    /**
+     * 返回条件跳转某条边的实际目标标签：目标块无 Phi → 直接跳原块；
+     * 有 Phi → 拆临界边，生成一个 split 块（消解 + 跳原块），返回 split 标签。
+     */
+    private String edgeTarget(IrBlock fromBlock, IrBlock target) {
+        if (!hasPhi(target)) {
+            return target.getName();
+        }
+        String splitLabel = epilogueLabel.replace("_epilogue", "") + "_split" + (splitBlockCounter++);
+        pendingSplitBlocks.add(() -> {
+            RiscvBuilder.addText(new RiscvLabel(splitLabel));
+            emitPhiCopies(fromBlock, target);
+            RiscvBuilder.addText(new RiscvJump(target.getName()));
+        });
+        return splitLabel;
+    }
+
+    private boolean hasPhi(IrBlock block) {
+        return block.getFirst() instanceof PhiInst;
+    }
+
+    /**
+     * 两阶段并行复制消解：把从 fromBlock 进入 target 的所有 Phi 的 incoming 值落地到
+     * 各 Phi 的正式栈槽。阶段1 把 incoming 读出写入各 Phi 影子槽（读的都是旧值），
+     * 阶段2 再从影子槽拷进正式槽——避免同边 Phi 互相引用时的 lost-copy。
+     */
+    private void emitPhiCopies(IrBlock fromBlock, IrBlock target) {
+        ArrayList<PhiInst> phis = new ArrayList<>();
+        for (IrInstruction instr : target.getInstructions()) {
+            if (instr instanceof PhiInst phi) {
+                phis.add(phi);
+            } else {
+                break; // Phi 都在块首，遇到非 Phi 即止
+            }
+        }
+        if (phis.isEmpty()) {
+            return;
+        }
+        // 阶段1：incoming → 影子槽
+        for (PhiInst phi : phis) {
+            IrValue incoming = phi.getIncomingValueFor(fromBlock);
+            int shadow = phiShadowOffset.get(phi);
+            if (phi.getType().isFloat()) {
+                RiscvBuilder.loadFloatToRegister(incoming, FT0, T2);
+                RiscvBuilder.floatMem(RiscvFloatMem.MemType.FSW, FT0, Register.SP, shadow);
+            } else {
+                RiscvBuilder.loadValueToRegister(incoming, T0);
+                RiscvBuilder.mem(RiscvMem.MemType.SW, T0, Register.SP, shadow);
+            }
+        }
+        // 阶段2：影子槽 → 正式槽
+        for (PhiInst phi : phis) {
+            int shadow = phiShadowOffset.get(phi);
+            if (phi.getType().isFloat()) {
+                RiscvBuilder.floatMem(RiscvFloatMem.MemType.FLW, FT0, Register.SP, shadow);
+                RiscvBuilder.storeFloatToSlot(phi, FT0);
+            } else {
+                RiscvBuilder.mem(RiscvMem.MemType.LW, T0, Register.SP, shadow);
+                RiscvBuilder.storeRegisterToSlot(phi, T0);
+            }
+        }
     }
 
     private void translateRet(RetInst ret) {

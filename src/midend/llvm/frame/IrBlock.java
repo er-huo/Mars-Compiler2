@@ -36,8 +36,8 @@ public class IrBlock extends IrValue {
     public ArrayList<IrBlock> getPredecessors() {
         ArrayList<IrBlock> result = new ArrayList<>();
         for (Use use : getUses()) {
-            if (use.getUser() instanceof IrInstruction terminator) {
-                IrBlock predecessor = terminator.getBlock();
+            if (use.getUser() instanceof BrInst || use.getUser() instanceof JumpInst) {
+                IrBlock predecessor = ((IrInstruction) use.getUser()).getBlock();
                 if (predecessor != null && !result.contains(predecessor)) {
                     result.add(predecessor);
                 }
