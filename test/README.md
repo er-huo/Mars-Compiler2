@@ -1,167 +1,49 @@
-# Mars-Compiler Testkit
+# 测试框架（IR 快照回归）
 
-这是一个独立于 `src/` 的最小测试框架骨架，当前目标是先打通：
+`opt/zyc` 本地无 RISC-V 工具链（无 qemu/交叉 gcc），无法执行对拍/度量性能。
+本框架做 **IR 文本快照回归**：抓“改动是否意外改变了编译器产出的 IR”，作为每步优化的正确性第一道网。
 
-- 生成 SysY 样例
-- 运行分阶段 checker
-- 保存 actual 产物
-- 对已支持的阶段做回归比较或对拍
-- 对 snapshot stages 继续保留 CLI bless 能力
-
-## 目录约定
-
-- `cases/manual/<case_id>/`：手写样例
-- `cases/generated/<case_id>/`：自动生成样例
-- `artifacts/latest/<case_id>/`：最近一次运行产物
-
-每个 case 至少包含：
-
-- `input.sy`
-- `meta.json`
-- `expect/`
-
-说明：
-
-- `lexer` 现在走 **expect / actual / diff** 三段式
-  - `expect/lexer.txt` 由 Python oracle 生成
-  - `lexer.actual.txt` 由 Java compiler 生成
-  - `Compare` 负责给出 `PASS / FAIL / ERROR`
-- `parser / ir / target` 仍走 **snapshot mode**
-  - `Run` / `Run All` 会生成 `actual` 并尝试和 `expect/` 比较
-  - CLI 里仍然保留 `bless` / `bless-all`
-- Web UI 不再提供 bless 按钮
-
-## 命令
+## 用法
 
 ```bash
-python test/testkit/cli.py gen --count 3 --seed 42
-python test/testkit/cli.py run lexer test/cases/manual/smoke_return
-python test/testkit/cli.py run-all lexer --kind manual
-python test/testkit/cli.py bless parser test/cases/manual/smoke_return
-python test/testkit/cli.py bless-all parser --kind manual
-python test/testkit/cli.py web --port 8000
+python test/run.py bless [用例名...]   # 生成/更新 IR 基线快照，写到 test/cases/<用例>/expect/ir.txt
+python test/run.py test  [用例名...]   # 跑编译器产出 IR，与基线逐字对比，FAIL 打印 diff
+python test/run.py build                # 仅用 JDK24 重新编译编译器
+# 不带用例名 = 全部用例
 ```
 
-## lexer：Python expected vs Java actual
+> Windows 控制台若中文乱码，加 `PYTHONIOENCODING=utf-8` 前缀。
 
-`lexer` 现在不是“bless 当前结果”，而是把 Python oracle 生成的 expected 和 Java compiler 生成的 actual 拆开：
+## 工作流
 
-- `Generate Expected`：写 `expect/lexer.txt`
-- `Run Java`：写 `test/artifacts/latest/<case_id>/lexer.actual.txt`
-- `Compare`：比较 `expect/lexer.txt` 和 `lexer.actual.txt`
+1. 改代码前：`python test/run.py test` 应全 PASS（基线是上一个已确认状态）。
+2. 改代码后：
+   - **不该改输出的改动**（地基类）：`test` 必须仍全 PASS，否则说明动错了。
+   - **预期改输出的改动**（alloca 提升/mem2reg 等）：`test` 会 FAIL 并打印 diff → **人工 review diff 确认语义等价** → `python test/run.py bless` 更新基线。
 
-CLI 的 `run lexer ...` / `run-all lexer ...` 仍然保留一键行为：
+## 结构
 
-1. 自动生成 expected
-2. 运行 Java 生成 actual
-3. 立即比较并输出状态
-
-运行后主要会看到：
-
-- `test/cases/<kind>/<case_id>/expect/lexer.txt`
-- `test/artifacts/latest/<case_id>/lexer.actual.txt`
-- `test/artifacts/latest/<case_id>/lexer.diff.txt`（只有不一致时才有）
-- `test/artifacts/latest/<case_id>/lexer.stdout.txt`
-- `test/artifacts/latest/<case_id>/lexer.stderr.txt`
-- `test/artifacts/latest/<case_id>/lexer.exitcode.txt`
-- `test/artifacts/latest/<case_id>/lexer.report.json`
-- `test/token/<case_id>.txt`
-
-例如：
-
-```bash
-python test/testkit/cli.py run lexer test/cases/manual/smoke_return
-python test/testkit/cli.py run-all lexer --kind manual
+```
+test/
+  run.py                     # 框架主脚本
+  cases/<用例>/
+    input.sy                 # 源程序（官方功能用例节选）
+    input.in                 # 运行输入（部分用例有，本地不执行，留作将来对拍）
+    expected.out             # 官方期望输出（本地不执行，留作将来对拍）
+    expect/ir.txt            # ★ IR 基线快照（提交进 git，回归基准）
+  ir/ ast/ target/           # 编译器 -test dump 的中间产物（gitignore，非源）
 ```
 
-### 为什么 lexer 不能 bless
+## 用例来源
 
-因为 `expect/lexer.txt` 是 Python oracle 生成的派生结果，不是人工维护 baseline。
+节选自 `doc/materials/2026初赛RISCV赛道功能用例.zip`，覆盖核心场景：
+标量定义(01)、乘法(15)、while(26)、break(29)、短路求值(50)、作用域(52)、
+排序(55)、汉诺塔递归(72)、嵌套循环(94)、float(95)。
 
-所以这两个命令会直接报错：
+需要更多场景时，从官方 zip 再抽取解压到 `test/cases/<用例>/input.sy`，`bless` 建基线即可。
 
-```bash
-python test/testkit/cli.py bless lexer test/cases/manual/smoke_return
-python test/testkit/cli.py bless-all lexer --kind manual
-```
+## 说明
 
-## parser / ir / target：snapshot 工作流
-
-这几个阶段目前仍然沿用 baseline 回归模式：
-
-- `run` / `run-all`：生成 `actual`，有 `expect` 就比较
-- `bless` / `bless-all`：先执行阶段，再把当前 `actual` 提升为 `expect`
-
-例如：
-
-```bash
-python test/testkit/cli.py run parser test/cases/manual/smoke_return
-python test/testkit/cli.py bless parser test/cases/manual/smoke_return
-```
-
-对 snapshot stages：
-
-- `bless`：更新单个 case 的 baseline
-- `bless-all`：批量更新 baseline
-- 如果阶段运行报错，会跳过该 case 并在汇总里记为 `ERROR`
-
-## run-all 扫描范围
-
-`run-all` 当前会扫描：
-
-- `test/cases/manual/`
-- `test/cases/generated/`
-
-也可以通过 `--kind manual` 或 `--kind generated` 限定范围。
-
-例如：
-
-```bash
-python test/testkit/cli.py run-all lexer --kind manual
-python test/testkit/cli.py run-all parser --kind generated
-```
-
-## Web UI
-
-可以直接启动一个本地 Web 页面来操作 testkit：
-
-```bash
-python test/testkit/cli.py web --port 8000
-```
-
-然后打开：
-
-- `http://127.0.0.1:8000/?stage=lexer`
-
-当前 UI 支持：
-
-- 首页查看 case 列表、tags、当前 stage 的状态与说明
-- 首页直接 `Generate Cases`
-- `lexer` 首页和详情页支持：
-  - `Generate Expected`
-  - `Run Java`
-  - `Compare`
-  - `Delete Expected`
-  - `Delete Actual`
-  - `Delete Case`（仅 generated cases）
-- `lexer` 首页支持批量：
-  - `Generate Expected All`
-  - `Run Java All`
-  - `Compare All`
-- 其他阶段页面查看 `input / expect / actual / diff / stdout / stderr`
-- `parser / ir / target` 继续支持 `Run` / `Run All`
-
-说明：
-
-- Web UI 不再提供 bless / bless-all
-- generated case 支持整目录删除；manual case 不支持整 case 删除
-- `Delete Actual` 会连同该 stage 的 `diff / stdout / stderr / exitcode / report` 一起清理
-
-## 当前状态
-
-- `lexer`：Python expected + Java actual + compare 的真实对拍流程
-- `parser`：stub
-- `ir`：stub
-- `target`：stub
-
-目前这套框架已经支持在 Web UI 里把 lexer 拆成“生成 expected、运行 Java、再 compare”的操作流，而 `parser / ir / target` 仍然沿用原来的 snapshot 运行方式。
+- 编译器用 **JDK24**（`corretto-24.0.2`）编译，与 IDEA 一致；命令行 JDK17 编不过（源码用了新语法）。
+- `expected.out` / `input.in` 是官方标准答案，**本地无法执行验证**，保留供将来配工具链或提交平台对拍。
+- 当前只做 ir 阶段快照。后端寄存器分配落地后，可仿此对 target(.s) 阶段加快照。

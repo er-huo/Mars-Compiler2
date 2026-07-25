@@ -109,7 +109,8 @@ public class IrBuilder {
 
     public static AllocaInst generateAllocaInst(IrType type) {
         AllocaInst allocaInst = new AllocaInst(type, nameAllocator.getLocalName());
-        curBlock.addInstr(allocaInst);
+        IrBlock block = curFunction.getBlocks().getFirst();
+        block.insertAfterLastAlloca(allocaInst);
         return allocaInst;
     }
 

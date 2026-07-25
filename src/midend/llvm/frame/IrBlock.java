@@ -3,6 +3,7 @@ package midend.llvm.frame;
 import midend.llvm.IrValue;
 import midend.llvm.instr.IrInstruction;
 import midend.llvm.instr.branch.RetInst;
+import midend.llvm.instr.memory.AllocaInst;
 import midend.llvm.type.IrType;
 import midend.llvm.type.IrTypeFactory;
 
@@ -33,6 +34,48 @@ public class IrBlock extends IrValue {
             instruction.setNext(null);
             tail.setNext(instruction);
             tail = instruction;
+        }
+        size++;
+    }
+
+    public void linkAtHead(IrInstruction instruction) {
+        instruction.setBlock(this);
+        if (head == null) {
+            head = tail = instruction;
+            instruction.setPrev(null);
+            instruction.setNext(null);
+        }
+        else {
+            instruction.setPrev(null);
+            instruction.setNext(head);
+            head.setPrev(instruction);
+            head = instruction;
+        }
+        size++;
+    }
+
+    /**
+     * 把 alloca 追加到本块已有 alloca 序列之后（第一条非 alloca 指令之前），
+     * 使多个 alloca 保持声明顺序聚在块首。块为空时等价于挂到头部。
+     */
+    public void insertAfterLastAlloca(IrInstruction instruction) {
+        IrInstruction anchor = null;
+        for (IrInstruction cur = head; cur instanceof AllocaInst; cur = cur.getNext()) {
+            anchor = cur;
+        }
+        if (anchor == null) {
+            linkAtHead(instruction);
+            return;
+        }
+        instruction.setBlock(this);
+        IrInstruction after = anchor.getNext();
+        instruction.setPrev(anchor);
+        instruction.setNext(after);
+        anchor.setNext(instruction);
+        if (after == null) {
+            tail = instruction;
+        } else {
+            after.setPrev(instruction);
         }
         size++;
     }
