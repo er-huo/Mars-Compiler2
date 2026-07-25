@@ -3,6 +3,7 @@ package pass;
 import CLI.CompileSession;
 import CLI.OptLevel;
 import midend.llvm.frame.IrModule;
+import pass.analysis.DominanceAnalysis;
 import pass.transform.CfgNormalize;
 
 import java.util.ArrayList;
@@ -36,5 +37,6 @@ public class PassManager {
 
     private static void buildPipeline() {
         register(new CfgNormalize(module));
+        register(new DominanceAnalysis(module));
     }
 }
