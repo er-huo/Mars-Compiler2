@@ -700,7 +700,9 @@ public class Translator {
         for (PhiInst phi : phis) {
             IrValue incoming = phi.getIncomingValueFor(irPred);
             if (incoming == null) {
-                continue;
+                // 中端任何删块/折分支的 pass 都必须同步维护 incoming。
+                throw new IllegalStateException("phi " + phi.getName()
+                        + " has no incoming for predecessor " + irPred.getName());
             }
             destinations.add(regOf(phi));
             sources.add(operand(incoming));

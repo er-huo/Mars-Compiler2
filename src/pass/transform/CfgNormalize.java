@@ -7,16 +7,13 @@ import midend.llvm.instr.IrInstruction;
 import midend.llvm.instr.branch.BrInst;
 import midend.llvm.instr.branch.JumpInst;
 import midend.llvm.instr.branch.RetInst;
+import midend.llvm.instr.other.PhiInst;
 import pass.tpass.TransformPass;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * CFG 规范化（仅 O1）：把每个函数的控制流图整理成可达、终结指令唯一的干净形态，
- * 为支配分析与 mem2reg 提供良定义的前置。
- */
 public class CfgNormalize extends TransformPass {
     public CfgNormalize(IrModule module) {
         super(module);
@@ -31,6 +28,64 @@ public class CfgNormalize extends TransformPass {
             }
             changed |= truncateAfterTerminator(function);
             changed |= removeUnreachableBlocks(function);
+            changed |= mergeStraightLineBlocks(function);
+        }
+        return changed;
+    }
+
+    /**
+     * 合并直线块：若 A 的终结指令是无条件跳向 B，且 B 的唯一前驱就是 A，
+     * 则把 B 的指令并入 A 并删除 B。
+     *
+     * <p>SCCP 折掉常量条件的分支后会留下大量「只含一条 {@code jump}」的空块链
+     * （`b11: j b13` / `b13: j b14` …），这些跳转在目标机上是实打实的取指开销。
+     *
+     * <p>三个前提缺一不可：
+     * <ul>
+     *   <li>A 的终结指令是 {@code JumpInst}（唯一后继）；
+     *   <li>B 只有 A 一个前驱——否则别的路径进入 B 时会漏掉 A 的代码；
+     *   <li>B 内没有 Phi——单前驱的 Phi 本该被 {@code PhiSimplify} 消掉，
+     *       这里保守跳过而不是自己去处理。
+     * </ul>
+     */
+    private boolean mergeStraightLineBlocks(IrFunction function) {
+        ArrayList<IrBlock> blocks = function.getBlocks();
+        if (blocks.isEmpty()) {
+            return false;
+        }
+        IrBlock entry = blocks.getFirst();
+        boolean changed = false;
+        boolean progressed = true;
+        while (progressed) {
+            progressed = false;
+            for (IrBlock a : new ArrayList<>(blocks)) {
+                if (!(a.getLast() instanceof JumpInst jump)) {
+                    continue;
+                }
+                IrBlock b = jump.getTargetBlock();
+                if (b == a || b == entry || b.getPredecessors().size() != 1
+                        || b.getFirst() instanceof PhiInst) {
+                    continue;
+                }
+
+                for (IrBlock successor : b.getSuccessors()) {
+                    for (IrInstruction instr : successor.getInstructions()) {
+                        if (instr instanceof PhiInst phi) {
+                            phi.replaceOperand(b, a);
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                jump.removeFromBlock();
+                for (IrInstruction instr : b.getInstructions()) {
+                    b.removeInstr(instr);
+                    a.addInstr(instr);
+                }
+                blocks.remove(b);
+                changed = true;
+                progressed = true;
+            }
         }
         return changed;
     }

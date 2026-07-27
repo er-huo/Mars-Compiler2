@@ -6,8 +6,10 @@ import midend.llvm.frame.IrModule;
 import pass.analysis.DominanceAnalysis;
 import pass.transform.CfgNormalize;
 import pass.transform.DeadCodeElimination;
+import pass.transform.GlobalValueNumbering;
 import pass.transform.Mem2Reg;
 import pass.transform.PhiSimplify;
+import pass.transform.SparseConditionalConstantPropagation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +46,15 @@ public class PassManager {
         register(dominance);
         register(new Mem2Reg(module, dominance));
         register(new PhiSimplify(module));
+
+        register(new SparseConditionalConstantPropagation(module));
+        register(new CfgNormalize(module));
+        DominanceAnalysis afterSccp = new DominanceAnalysis(module);
+        register(afterSccp);
+
+        register(new GlobalValueNumbering(module, afterSccp));
+        register(new SparseConditionalConstantPropagation(module));
+
         register(new DeadCodeElimination(module));
     }
 }

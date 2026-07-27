@@ -46,6 +46,18 @@ public class PhiInst extends IrInstruction {
         return blocks;
     }
 
+    public boolean removeIncoming(IrBlock block) {
+        boolean removed = false;
+        for (int i = getIncomingCount() - 1; i >= 0; i--) {
+            if (getIncomingBlock(i) == block) {
+                removeOperandAt(2 * i + 1);
+                removeOperandAt(2 * i);
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

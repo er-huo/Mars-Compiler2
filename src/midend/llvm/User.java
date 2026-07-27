@@ -60,4 +60,12 @@ public abstract class User extends IrValue {
         }
         operands.clear();
     }
+
+    protected void removeOperandAt(int index) {
+        Use use = operands.remove(index);
+        IrValue value = use.getValue();
+        if (value != null) {
+            value.removeUse(use);
+        }
+    }
 }
