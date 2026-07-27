@@ -16,8 +16,10 @@
 | `srl` | 逻辑右移 |
 | `sra` | 算术右移 |
 | `and / or / xor` | 按位与 / 或 / 异或 |
-| `addi rd, rs1, imm` | 加立即数 |
-| `slli / srli / srai` | 移位立即数 |
+| `addi rd, rs1, imm` | 加立即数（64 位） |
+| `addiw rd, rs1, imm` | 加立即数（32 位，符号扩展）——常量加减的指令选择用它 |
+| `slli / srli / srai` | 移位立即数（64 位）——**地址缩放用这一组** |
+| `slliw / srliw / sraiw` | 移位立即数（32 位，符号扩展）——**i32 算术用这一组** |
 | `andi / ori / xori` | 按位立即数 |
 | `slt rd, rs1, rs2` | rs1 < rs2 置 1 |
 | `slti rd, rs1, imm` | rs1 < 立即数 置 1 |
@@ -48,6 +50,8 @@
 |------|------|
 | `beqz rs, label` | rs == 0 跳转 |
 | `bnez rs, label` | rs != 0 跳转 |
+| `beq / bne rs1, rs2, label` | 两寄存器相等 / 不等跳转（比较-分支融合） |
+| `blt / bge rs1, rs2, label` | 两寄存器**有符号**小于 / 大于等于跳转（比较-分支融合） |
 | `j label` | 无条件跳转 |
 | `call label` | 函数调用 |
 | `ret` | 函数返回 |

@@ -10,7 +10,8 @@ public class RiscvBinary extends RiscvText {
     public enum BinaryType {
         ADD, ADDW, SUB, SUBW, MUL, MULW, DIV, DIVW, REM, REMW,
         SLL, SLLW, SRL, SRA, AND, OR, XOR,
-        ADDI, SLLI, SRLI, SRAI, ANDI, ORI, XORI, SLT, SLTI
+        ADDI, SLLI, SRLI, SRAI, ANDI, ORI, XORI, SLT, SLTI,
+        ADDIW, SLLIW, SRLIW, SRAIW
     }
 
     private final BinaryType type;

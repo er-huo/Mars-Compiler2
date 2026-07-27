@@ -2,6 +2,7 @@ package backend.lower;
 
 import backend.riscv.FloatRegister;
 import backend.riscv.FrameObject;
+import backend.riscv.Imm;
 import backend.riscv.frame.RiscvBlock;
 import backend.riscv.frame.RiscvFunction;
 import backend.riscv.frame.RiscvModule;
@@ -16,6 +17,7 @@ import backend.riscv.data.RiscvWord;
 import backend.riscv.text.RiscvBinary;
 import backend.riscv.text.RiscvBranch;
 import backend.riscv.text.RiscvCall;
+import backend.riscv.text.RiscvCompareBranch;
 import backend.riscv.text.RiscvConvert;
 import backend.riscv.text.RiscvFcvtDS;
 import backend.riscv.text.RiscvFloat;
@@ -71,6 +73,12 @@ import java.util.Map;
 
 public class Translator {
 
+    private final boolean optimize;
+
+    public Translator(boolean optimize) {
+        this.optimize = optimize;
+    }
+
     private static final Register[] INT_ARG_REGS = {
             Register.A0, Register.A1, Register.A2, Register.A3,
             Register.A4, Register.A5, Register.A6, Register.A7
@@ -88,9 +96,15 @@ public class Translator {
     private RiscvBlock curBlock;
     private RiscvBlock curEpilogue;
 
+    private final InstructionSelector selector = new InstructionSelector(this);
+
     private final Map<IrValue, Reg> valueReg = new HashMap<>();
     private final Map<IrBlock, RiscvBlock> blockMap = new LinkedHashMap<>();
     private final Map<AllocaInst, FrameObject> allocaObjects = new HashMap<>();
+
+    private final Map<IrValue, Reg> globalAddress = new HashMap<>();
+    private final List<RiscvText> entryPreamble = new ArrayList<>();
+
     private int splitCounter = 0;
 
     public RiscvModule translate(IrModule irModule) {
@@ -161,6 +175,9 @@ public class Translator {
         curFunction = new RiscvFunction(label(function.getName()));
         module.addFunction(curFunction);
 
+        globalAddress.clear();
+        entryPreamble.clear();
+
         curFunction.getFrame().reserveOutgoingArgs(maxOutgoingStackArgs(function) * 8);
 
         for (IrBlock block : function.getBlocks()) {
@@ -185,6 +202,11 @@ public class Translator {
         }
 
         eliminatePhis(function);
+
+        if (!entryPreamble.isEmpty()) {
+            blockMap.get(function.getBlocks().getFirst())
+                    .getInstructions().addAll(0, entryPreamble);
+        }
 
         curEpilogue.add(new RiscvRet(returnValueReg(function)));
 
@@ -347,6 +369,9 @@ public class Translator {
     }
 
     private void translateBinary(BinaryOperator binary) {
+        if (optimize && selector.selectBinary(binary)) {
+            return;
+        }
         BinaryOperator.OpType op = binary.getOpType();
         Reg lhs = operand(binary.getLhs());
         Reg rhs = operand(binary.getRhs());
@@ -377,6 +402,9 @@ public class Translator {
     }
 
     private void translateCmp(CmpInst cmp) {
+        if (optimize && selector.isFusedIntoBranch(cmp)) {
+            return;
+        }
         if (cmp.getCmpType() == CmpInst.CmpType.FCMP) {
             translateFloatCmp(cmp);
             return;
@@ -425,13 +453,21 @@ public class Translator {
         }
     }
 
+    /**
+     * GEP 下降：把逐维偏移拆成**编译期常量部分**与**运行期变量部分**分别累加，
+     * 最后一次性合成地址。
+     *
+     * <p>{@code -O1} 下常量下标完全不发指令，2 的幂元素大小用一条 {@code slli} 取代
+     * {@code li + mul}。{@code -O0} 保持每维 {@code li + mul} 的通用路径。
+     */
     private void translateGep(GepInst gep) {
         Reg base = address(gep.getPointer());
-        VirtReg addr = curFunction.newPointerVirtReg();
-        emit(new Mv(addr, base));
-
         IrType curType = ((IrPointerType) gep.getPointer().getType()).getReferenceType();
         ArrayList<IrValue> indices = gep.getIndex();
+
+        long constOffset = 0;
+        Reg variable = null;
+
         for (int i = 0; i < indices.size(); i++) {
             int elemSize;
             IrType nextType;
@@ -443,28 +479,66 @@ public class Translator {
                 elemSize = TypeSize.sizeOf(curType);
                 nextType = curType;
             }
-
-            Reg index = operand(indices.get(i));
-            VirtReg scaled = curFunction.newPointerVirtReg();
-            VirtReg size = curFunction.newPointerVirtReg();
-            emit(new Li(size, elemSize));
-            emit(new RiscvBinary(RiscvBinary.BinaryType.MUL, scaled, index, size));
-            emit(new RiscvBinary(RiscvBinary.BinaryType.ADD, addr, addr, scaled));
             curType = nextType;
+
+            Integer constant = optimize ? InstructionSelector.constantOf(indices.get(i)) : null;
+            if (constant != null) {
+                constOffset += (long) constant * elemSize;
+                continue;
+            }
+            Reg scaled = selector.scaleIndex(operand(indices.get(i)), elemSize, optimize);
+            if (variable == null) {
+                variable = scaled;
+            } else {
+                VirtReg sum = curFunction.newPointerVirtReg();
+                emit(new RiscvBinary(RiscvBinary.BinaryType.ADD, sum, variable, scaled));
+                variable = sum;
+            }
         }
-        valueReg.put(gep, addr);
+
+        if (constOffset != (int) constOffset) {
+            throw new IllegalStateException("gep constant offset out of range: " + constOffset);
+        }
+        valueReg.put(gep, combineAddress(base, variable, (int) constOffset));
+    }
+
+
+    /** 合成 {@code base + variable + constOffset}；两部分都为空时直接复用 base（零指令）。 */
+    private Reg combineAddress(Reg base, Reg variable, int constOffset) {
+        Reg address = base;
+        if (variable != null) {
+            VirtReg sum = curFunction.newPointerVirtReg();
+            emit(new RiscvBinary(RiscvBinary.BinaryType.ADD, sum, address, variable));
+            address = sum;
+        }
+        if (constOffset == 0) {
+            return address;
+        }
+        VirtReg result = curFunction.newPointerVirtReg();
+        if (Imm.fitsImm12(constOffset)) {
+            emit(new RiscvBinary(RiscvBinary.BinaryType.ADDI, result, address, constOffset));
+        } else {
+            emit(new Li(result, constOffset));
+            emit(new RiscvBinary(RiscvBinary.BinaryType.ADD, result, address, result));
+        }
+        return result;
     }
 
     private void translateBr(BrInst br) {
-        Reg cond = operand(br.getCond());
         RiscvBlock trueBlock = blockMap.get(br.getTrueBlock());
         RiscvBlock falseBlock = blockMap.get(br.getFalseBlock());
         curBlock.linkTo(trueBlock);
         curBlock.linkTo(falseBlock);
-        emit(new RiscvBranch(RiscvBranch.BranchType.BNEZ, cond, trueBlock.getLabel()));
+
+        CmpInst fusable = optimize ? selector.fusableCmp(br) : null;
+        if (fusable != null) {
+            selector.emitCompareBranch(fusable, trueBlock.getLabel());
+        } else {
+            Reg cond = operand(br.getCond());
+            emit(new RiscvBranch(RiscvBranch.BranchType.BNEZ, cond, trueBlock.getLabel()));
+        }
         emit(new RiscvJump(falseBlock.getLabel()));
     }
-
     private void translateRet(RetInst ret) {
         IrValue value = ret.getValue();
         if (value != null) {
@@ -606,6 +680,9 @@ public class Translator {
         for (RiscvText instr : pred.getInstructions()) {
             if (instr instanceof RiscvBranch branch && branch.getLabel().equals(from)) {
                 branch.setLabel(to);
+            } else if (instr instanceof RiscvCompareBranch branch
+                    && branch.getLabel().equals(from)) {
+                branch.setLabel(to);
             } else if (instr instanceof RiscvJump jump && jump.getLabel().equals(from)) {
                 jump.setLabel(to);
             }
@@ -690,10 +767,28 @@ public class Translator {
         }
     }
 
+    /**
+     * 全局/字符串的符号地址。{@code -O1} 下同一函数内只发一条 {@code la}，
+     * 统一插在 entry 块（entry 支配一切，且天然提出了所有循环）。
+     * <b>只缓存地址，绝不缓存 load 出来的值</b>——全局的值随时可能被 store 改写。
+     */
+    private Reg globalAddressOf(IrValue global, String name) {
+        if (!optimize) {
+            VirtReg addr = curFunction.newPointerVirtReg();
+            emit(new La(addr, label(name)));
+            return addr;
+        }
+        return globalAddress.computeIfAbsent(global, key -> {
+            VirtReg addr = curFunction.newPointerVirtReg();
+            entryPreamble.add(new La(addr, label(name)));
+            return addr;
+        });
+    }
+
     // ================= 值 / 地址 物化 =================
 
     /** 为一条有结果的指令新建目标虚拟寄存器并登记。 */
-    private VirtReg define(IrInstruction instr) {
+    VirtReg define(IrInstruction instr) {
         VirtReg reg = curFunction.newVirtReg(widthOf(instr.getType()));
         valueReg.put(instr, reg);
         return reg;
@@ -708,7 +803,7 @@ public class Translator {
     }
 
     /** 取值：常量当场物化，全局取地址后装载，其余读已登记的虚拟寄存器。 */
-    private Reg operand(IrValue value) {
+    Reg operand(IrValue value) {
         if (value instanceof IrIntValue intValue) {
             return intConstant(intValue.getValue());
         }
@@ -723,8 +818,7 @@ public class Translator {
             return dst;
         }
         if (value instanceof IrGlobalValue global) {
-            VirtReg addr = curFunction.newPointerVirtReg();
-            emit(new La(addr, label(global.getName())));
+            Reg addr = globalAddressOf(global, global.getName());
             IrType type = ((IrPointerType) global.getType()).getReferenceType();
             if (type.isFloat()) {
                 VirtReg dst = curFunction.newFloatVirtReg();
@@ -751,14 +845,10 @@ public class Translator {
     /** 取地址：全局取符号地址，alloca 取帧对象地址，其余（gep 结果、指针形参）本身就是地址值。 */
     private Reg address(IrValue value) {
         if (value instanceof IrGlobalValue global) {
-            VirtReg addr = curFunction.newPointerVirtReg();
-            emit(new La(addr, label(global.getName())));
-            return addr;
+            return globalAddressOf(global, global.getName());
         }
         if (value instanceof IrGlobalString string) {
-            VirtReg addr = curFunction.newPointerVirtReg();
-            emit(new La(addr, label(string.getName())));
-            return addr;
+            return globalAddressOf(string, string.getName());
         }
         if (value instanceof AllocaInst alloca) {
             VirtReg addr = curFunction.newPointerVirtReg();
@@ -770,8 +860,18 @@ public class Translator {
 
     // ================= 杂项 =================
 
-    private void emit(RiscvText instruction) {
+    void emit(RiscvText instruction) {
         curBlock.add(instruction);
+    }
+
+    /** 把一个 IR 值直接绑定到已有寄存器（指令选择的「零指令」结果用）。 */
+    void bind(IrValue value, Reg register) {
+        valueReg.put(value, register);
+    }
+
+    /** 当前正在翻译的函数（虚拟寄存器供应）。 */
+    RiscvFunction function() {
+        return curFunction;
     }
 
     /** IR 名（`@f0`）→ 汇编标签（`f0`）。 */

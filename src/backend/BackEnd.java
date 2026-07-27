@@ -27,9 +27,11 @@ public class BackEnd extends End {
 
     @Override
     public void work() throws IOException {
-        riscvModule = new Translator().translate(irModule);
+        boolean optimize = getSession().getOptions().level() == OptLevel.O1;
 
-        if (getSession().getOptions().level() == OptLevel.O1) {
+        riscvModule = new Translator(optimize).translate(irModule);
+
+        if (optimize) {
             GraphColoringAllocator.run(riscvModule);
         } else {
             TrivialAllocator.run(riscvModule);
