@@ -1,4 +1,4 @@
-package backend;
+package backend.lower;
 
 import midend.llvm.type.IrType;
 import midend.llvm.type.derived.IrArrayType;

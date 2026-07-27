@@ -32,7 +32,6 @@ public class CompileSession {
         return diagnose;
     }
 
-    // detail-getter
     public Path getSrcPath() {
         return getOptions().srcPath();
     }

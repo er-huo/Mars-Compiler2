@@ -7,6 +7,10 @@ public class RiscvLabel extends RiscvText {
         this.label = label;
     }
 
+    public String getLabel() {
+        return label;
+    }
+
     @Override
     public String toString() {
         return label + ":";

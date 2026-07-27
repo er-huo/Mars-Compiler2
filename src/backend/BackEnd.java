@@ -2,6 +2,10 @@ package backend;
 
 import CLI.CompileSession;
 import CLI.End;
+import backend.lower.FrameLowering;
+import backend.lower.Translator;
+import backend.regalloc.TrivialAllocator;
+import backend.riscv.frame.RiscvModule;
 import midend.llvm.frame.IrModule;
 import util.IO;
 
@@ -21,9 +25,13 @@ public class BackEnd extends End {
 
     @Override
     public void work() throws IOException {
-        Translator translator = Translator.getInstance();
-        translator.translate(irModule);
-        riscvModule = RiscvBuilder.getModule();
+        riscvModule = new Translator().translate(irModule);
+
+        TrivialAllocator.run(riscvModule);
+
+        FrameLowering.run(riscvModule);
+        FrameLowering.removeRedundantMoves(riscvModule);
+
         dump(IO.Type.TARGET, riscvModule);
     }
 
