@@ -2,8 +2,10 @@ package backend;
 
 import CLI.CompileSession;
 import CLI.End;
+import CLI.OptLevel;
 import backend.lower.FrameLowering;
 import backend.lower.Translator;
+import backend.regalloc.GraphColoringAllocator;
 import backend.regalloc.TrivialAllocator;
 import backend.riscv.frame.RiscvModule;
 import midend.llvm.frame.IrModule;
@@ -27,7 +29,11 @@ public class BackEnd extends End {
     public void work() throws IOException {
         riscvModule = new Translator().translate(irModule);
 
-        TrivialAllocator.run(riscvModule);
+        if (getSession().getOptions().level() == OptLevel.O1) {
+            GraphColoringAllocator.run(riscvModule);
+        } else {
+            TrivialAllocator.run(riscvModule);
+        }
 
         FrameLowering.run(riscvModule);
         FrameLowering.removeRedundantMoves(riscvModule);

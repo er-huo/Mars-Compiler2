@@ -192,15 +192,29 @@ public final class FrameLowering {
             List<RiscvText> rewritten = new ArrayList<>();
             for (RiscvText instruction : block.getInstructions()) {
                 if (instruction instanceof RiscvMem mem && !Imm.fitsImm12(mem.getOffset())) {
+                    requireSpBase(mem.getBase(), mem);
                     legalizeIntMem(mem, rewritten);
                 } else if (instruction instanceof RiscvFloatMem mem
                         && !Imm.fitsImm12(mem.getOffset())) {
+                    requireSpBase(mem.getBase(), mem);
                     legalizeFloatMem(mem, rewritten);
                 } else {
                     rewritten.add(instruction);
                 }
             }
             block.replaceInstructions(rewritten);
+        }
+    }
+
+    /**
+     * 两条展开路径都以 {@code base == sp} 为前提：第 2 层借用 {@code rd} 时若 {@code rd == base}
+     * 会先把基址冲掉，第 4 层三明治直接以 {@code sp} 重算地址。超出 imm12 的偏移只可能来自
+     * 帧对象，而帧对象恒以不可分配的 {@code sp} 寻址 —— 把这个隐含前提写成显式契约。
+     */
+    private static void requireSpBase(Reg base, RiscvText instruction) {
+        if (base != SP) {
+            throw new IllegalStateException(
+                    "large offset on non-sp base is unsupported: " + instruction);
         }
     }
 

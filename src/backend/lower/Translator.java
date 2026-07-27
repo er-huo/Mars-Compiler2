@@ -86,6 +86,7 @@ public class Translator {
     private RiscvModule module;
     private RiscvFunction curFunction;
     private RiscvBlock curBlock;
+    private RiscvBlock curEpilogue;
 
     private final Map<IrValue, Reg> valueReg = new HashMap<>();
     private final Map<IrBlock, RiscvBlock> blockMap = new LinkedHashMap<>();
@@ -166,6 +167,8 @@ public class Translator {
             blockMap.put(block, curFunction.createBlock(block.getName()));
         }
 
+        curEpilogue = curFunction.createBlock(curFunction.getEpilogueLabel());
+
         prescanAllocas(function);
         prescanPhis(function);
 
@@ -183,8 +186,19 @@ public class Translator {
 
         eliminatePhis(function);
 
-        RiscvBlock epilogue = curFunction.createBlock(curFunction.getEpilogueLabel());
-        epilogue.add(new RiscvRet());
+        curEpilogue.add(new RiscvRet(returnValueReg(function)));
+
+        curFunction.getBlocks().remove(curEpilogue);
+        curFunction.getBlocks().add(curEpilogue);
+    }
+
+    /** 返回值所在的 ABI 寄存器；void 函数为 null。 */
+    private static Reg returnValueReg(IrFunction function) {
+        IrType type = function.getType();
+        if (type instanceof IrVoidType) {
+            return null;
+        }
+        return type.isFloat() ? PhysReg.of(FloatRegister.FA0) : PhysReg.of(Register.A0);
     }
 
     private void prescanAllocas(IrFunction function) {
@@ -461,6 +475,7 @@ public class Translator {
                 emit(new Mv(PhysReg.of(Register.A0), src));
             }
         }
+        curBlock.linkTo(curEpilogue);
         emit(new RiscvJump(curFunction.getEpilogueLabel()));
     }
 
