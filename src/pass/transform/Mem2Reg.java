@@ -3,7 +3,6 @@ package pass.transform;
 import midend.llvm.IrValue;
 import midend.llvm.NameAllocator;
 import midend.llvm.Use;
-import midend.llvm.constant.IrConstant;
 import midend.llvm.frame.IrBlock;
 import midend.llvm.frame.IrFunction;
 import midend.llvm.frame.IrModule;
@@ -139,7 +138,7 @@ public class Mem2Reg extends TransformPass {
             pushCount.merge(alloca, 1, Integer::sum);
         }
 
-        for (IrInstruction instr : block.getInstructions()) {
+        for (IrInstruction instr: block.getInstructions()) {
             if (instr instanceof LoadInst load
                     && load.getPointer() instanceof AllocaInst a && promotable.contains(a)) {
                 load.replaceAllUsesWith(currentValue(a, reachingDef));
@@ -152,18 +151,18 @@ public class Mem2Reg extends TransformPass {
             }
         }
 
-        for (IrBlock successor : block.getSuccessors()) {
-            for (PhiInst phi : blockPhis.getOrDefault(successor, List.of())) {
+        for (IrBlock successor: block.getSuccessors()) {
+            for (PhiInst phi: blockPhis.getOrDefault(successor, List.of())) {
                 AllocaInst alloca = phiToAlloca.get(phi);
                 phi.addIncoming(currentValue(alloca, reachingDef), block);
             }
         }
 
-        for (IrBlock child : dominance.getChildren(block)) {
+        for (IrBlock child: dominance.getChildren(block)) {
             rename(child, dominance, promotable, blockPhis, phiToAlloca, reachingDef, toDelete);
         }
 
-        for (Map.Entry<AllocaInst, Integer> entry : pushCount.entrySet()) {
+        for (Map.Entry<AllocaInst, Integer> entry: pushCount.entrySet()) {
             Deque<IrValue> stack = reachingDef.get(entry.getKey());
             for (int i = 0; i < entry.getValue(); i++) {
                 stack.pop();
@@ -171,13 +170,12 @@ public class Mem2Reg extends TransformPass {
         }
     }
 
-    /**
-     * 应该不会出现这种情况，除非 int a; 之后也没有 a = . 然后直接调用
-     */
+
+     // 应该不会出现这种情况，除非 int a; 之后也没有 a = . 然后直接调用
     private IrValue currentValue(AllocaInst alloca, Map<AllocaInst, Deque<IrValue>> reachingDef) {
         Deque<IrValue> stack = reachingDef.get(alloca);
         if (stack.isEmpty()) {
-            return (IrConstant) alloca.getAllocateType().zero();
+            return alloca.getAllocateType().zero();
         }
         return stack.peek();
     }

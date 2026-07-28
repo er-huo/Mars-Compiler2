@@ -25,7 +25,7 @@ public class DominanceAnalysis extends AnalysePass {
 
     @Override
     public Result analyse() {
-        for (IrFunction function : module.getFunctions()) {
+        for (IrFunction function: module.getFunctions()) {
             if (function.isLibrary() || function.getBlocks().isEmpty()) {
                 continue;
             }
@@ -80,7 +80,7 @@ public class DominanceAnalysis extends AnalysePass {
     private Set<IrBlock> intersectPredecessorDominators(IrBlock block,
                                                         Map<IrBlock, Set<IrBlock>> dominatorSets) {
         Set<IrBlock> intersection = null;
-        for (IrBlock predecessor : block.getPredecessors()) {
+        for (IrBlock predecessor: block.getPredecessors()) {
             if (intersection == null) {
                 intersection = new HashSet<>(dominatorSets.get(predecessor));
             } else {
@@ -93,7 +93,7 @@ public class DominanceAnalysis extends AnalysePass {
     private void buildDominatorTree(IrBlock entry, List<IrBlock> blocks,
                                     Map<IrBlock, Set<IrBlock>> dominatorSets, DominanceInfo info) {
         info.putIdom(entry, entry);
-        for (IrBlock block : blocks) {
+        for (IrBlock block: blocks) {
             if (block == entry) {
                 continue;
             }
@@ -106,7 +106,7 @@ public class DominanceAnalysis extends AnalysePass {
 
     private IrBlock nearestStrictDominator(IrBlock block, Map<IrBlock, Set<IrBlock>> dominatorSets) {
         IrBlock nearest = null;
-        for (IrBlock dominator : dominatorSets.get(block)) {
+        for (IrBlock dominator: dominatorSets.get(block)) {
             if (dominator == block) {
                 continue;
             }
@@ -123,13 +123,13 @@ public class DominanceAnalysis extends AnalysePass {
      * 从每个前驱沿 idom 链往上跑，沿途每块的支配边界都加入该汇合块，直到 idom 停下。
      */
     private void computeDominanceFrontiers(List<IrBlock> blocks, DominanceInfo info) {
-        for (IrBlock joinBlock : blocks) {
+        for (IrBlock joinBlock: blocks) {
             List<IrBlock> predecessors = joinBlock.getPredecessors();
             if (predecessors.size() < 2) {
                 continue;
             }
             IrBlock stopAt = info.getIdom(joinBlock);
-            for (IrBlock predecessor : predecessors) {
+            for (IrBlock predecessor: predecessors) {
                 IrBlock runner = predecessor;
                 while (runner != stopAt) {
                     info.addFrontier(runner, joinBlock);

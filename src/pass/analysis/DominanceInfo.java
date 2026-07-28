@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 public class DominanceInfo {
+    // linkedHashSet 保证可复现
     private final Map<IrBlock, IrBlock> idom = new LinkedHashMap<>();
     private final Map<IrBlock, List<IrBlock>> children = new LinkedHashMap<>();
     private final Map<IrBlock, Set<IrBlock>> frontier = new LinkedHashMap<>();

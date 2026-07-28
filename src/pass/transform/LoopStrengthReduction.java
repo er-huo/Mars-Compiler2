@@ -13,6 +13,9 @@ import midend.llvm.instr.cal.BinaryOperator;
 import midend.llvm.instr.cal.CmpInst;
 import midend.llvm.instr.memory.GepInst;
 import midend.llvm.instr.other.PhiInst;
+import midend.llvm.type.IrType;
+import midend.llvm.type.derived.IrArrayType;
+import midend.llvm.type.derived.IrPointerType;
 import pass.analysis.DominanceAnalysis;
 import pass.analysis.LoopInfo;
 import pass.tpass.TransformPass;
@@ -33,6 +36,8 @@ public class LoopStrengthReduction extends TransformPass {
      * 寄存器压力权衡。4 条足够覆盖「一个循环里访问三四个数组」的常见形态。
      */
     private static final int MAX_SITES_PER_LOOP = 4;
+
+    private static final int MAX_STEP_ELEMENTS = 1 << 20;
 
     private static final NameAllocator NAMES = NameAllocator.getInstance();
 
@@ -74,12 +79,12 @@ public class LoopStrengthReduction extends TransformPass {
         }
         IrValue initial = induction.getIncomingValueFor(preheader);
 
-        List<GepInst> sites = collectSites(loop, induction);
+        List<Chain> sites = collectSites(loop, induction);
         if (sites.isEmpty()) {
             return false;
         }
-        for (GepInst gep : sites) {
-            rewrite(gep, loop, preheader, latch, initial);
+        for (Chain chain : sites) {
+            rewrite(chain, loop, preheader, latch, initial);
         }
         return true;
     }
@@ -139,9 +144,28 @@ public class LoopStrengthReduction extends TransformPass {
                 || !loop.body().contains(instr.getBlock());
     }
 
-    /** {@code gep base, [i]}：base 循环不变、索引恰是归纳变量、结果只在循环内被使用。 */
-    private static List<GepInst> collectSites(LoopInfo.Loop loop, PhiInst induction) {
-        List<GepInst> sites = new ArrayList<>();
+    /**
+     * 一条待削减的地址链：{@code geps.getFirst()} 的下标是归纳变量，其后每一条的下标都是
+     * 循环不变量。{@code step} 是「归纳变量 +1 时，链末端指针前进多少个 pointee」。
+     *
+     * <p>没有尾巴时 {@code step == 1}，完全退化成最朴素的 {@code &a[i]} 形态。
+     */
+    private record Chain(List<GepInst> geps, int step) {
+        GepInst head() {
+            return geps.getFirst();
+        }
+
+        GepInst tail() {
+            return geps.getLast();
+        }
+    }
+
+    /**
+     * {@code gep base, [i]}：base 循环不变、索引恰是归纳变量、结果只在循环内被使用。
+     * 随后尽可能把「下标全是循环不变量」的后继 GEP 并进同一条链（见 {@link #extend}）。
+     */
+    private static List<Chain> collectSites(LoopInfo.Loop loop, PhiInst induction) {
+        List<Chain> sites = new ArrayList<>();
         for (IrBlock block : loop.body()) {
             for (IrInstruction instr : block.getInstructions()) {
                 if (sites.size() >= MAX_SITES_PER_LOOP) {
@@ -150,13 +174,64 @@ public class LoopStrengthReduction extends TransformPass {
                 if (instr instanceof GepInst gep
                         && gep.getIndex().size() == 1
                         && gep.getIndex().getFirst() == induction
-                        && isInvariant(gep.getPointer(), loop)
-                        && usedOnlyInside(gep, loop)) {
-                    sites.add(gep);
+                        && isInvariant(gep.getPointer(), loop)) {
+                    Chain chain = extend(gep, loop);
+                    if (chain != null && usedOnlyInside(chain.tail(), loop)) {
+                        sites.add(chain);
+                    }
                 }
             }
         }
         return sites;
+    }
+
+    /**
+     * 把 {@code gep(gep(base,[i]), 0, j)}（{@code j} 循环不变）整条并成一个归纳变量。
+     *
+     * <p><b>为什么必须做</b>：{@code GepSplit} 把 {@code &m[i][j]} 拆成两级，
+     * 只削减外层的话，内层那条「行首址 + j*4」就留在循环里每轮重算——
+     * 64×64 矩阵乘法的最内层因此白付 {@code slli} + {@code add} 两条指令。
+     *
+     * <p><b>步长怎么算</b>：外层指针每 +1 前进一整个 pointee。每穿过一层
+     * {@code [N x T]}（带前导 0 的下标），pointee 从 {@code [N x T]} 变成 {@code T}，
+     * 于是以 {@code T} 为单位的步长要乘 N；不带前导 0 的下标只是同类型偏移，步长不变。
+     * 全程只用到 {@code IrArrayType.getLen()}，<b>不需要字节大小</b>——
+     * 中端因此不必依赖后端的 {@code TypeSize}。
+     *
+     * <p>只在「每一级恰好一个使用」时延长——否则中间结果还有别人在用、删不掉，
+     * 白白多一个归纳变量。返回 null 表示这条链不可用。
+     */
+    private static Chain extend(GepInst head, LoopInfo.Loop loop) {
+        List<GepInst> geps = new ArrayList<>();
+        geps.add(head);
+        long step = 1;
+        GepInst current = head;
+        while (current.getUses().size() == 1) {
+            if (!(current.getUses().getFirst().getUser() instanceof GepInst next)
+                    || next.getPointer() != current
+                    || next.getBlock() == null
+                    || !loop.body().contains(next.getBlock())
+                    || next.getIndex().size() != 1
+                    || !isInvariant(next.getIndex().getFirst(), loop)) {
+                break;
+            }
+            if (next.hasLeadingZero()) {
+                if (!(pointeeOf(current) instanceof IrArrayType array)) {
+                    break;
+                }
+                step *= array.getLen();
+                if (step <= 0 || step > MAX_STEP_ELEMENTS) {
+                    return null;            // 溢出或大得离谱，fail-closed
+                }
+            }
+            geps.add(next);
+            current = next;
+        }
+        return new Chain(geps, (int) step);
+    }
+
+    private static IrType pointeeOf(GepInst gep) {
+        return ((IrPointerType) gep.getType()).getReferenceType();
     }
 
     private static boolean usedOnlyInside(GepInst gep, LoopInfo.Loop loop) {
@@ -170,30 +245,38 @@ public class LoopStrengthReduction extends TransformPass {
         return true;
     }
 
-    private static void rewrite(GepInst gep, LoopInfo.Loop loop,
+    private static void rewrite(Chain chain, LoopInfo.Loop loop,
                                 IrBlock preheader, IrBlock latch, IrValue initial) {
-        // preheader: p0 = gep base, [i0]
-        ArrayList<IrValue> initialIndex = new ArrayList<>(1);
-        initialIndex.add(initial);
-        GepInst start = new GepInst(NAMES.getLocalName(), gep.getPointer(),
-                initialIndex, gep.hasLeadingZero());
-        preheader.insertBefore(preheader.getLast(), start);
+        // preheader: 把整条链原样套在归纳变量的初值上，得到起始地址。
+        // 链上每个不变下标都定义在循环外，而 preheader 是循环唯一的入口，
+        // 故它们必然支配 preheader——可以放心引用。
+        IrValue pointerBase = chain.head().getPointer();
+        for (GepInst gep : chain.geps()) {
+            ArrayList<IrValue> index = new ArrayList<>(1);
+            index.add(gep == chain.head() ? initial : gep.getIndex().getFirst());
+            GepInst cloned = new GepInst(NAMES.getLocalName(), pointerBase, index,
+                    gep.hasLeadingZero());
+            preheader.insertBefore(preheader.getLast(), cloned);
+            pointerBase = cloned;
+        }
 
-        PhiInst pointer = new PhiInst(gep.getType(), NAMES.getLocalName());
+        PhiInst pointer = new PhiInst(chain.tail().getType(), NAMES.getLocalName());
         loop.header().linkAtHead(pointer);
 
-        // latch: pnext = gep p, [1]
-        // hasLeadingZero 必须是 false —— 那才是「指针前进一个 pointee」的语义，
-        // 步长恰等于原 GEP 关于归纳变量的字节步长。
+        // latch: pnext = gep p, [step]
+        // hasLeadingZero 必须是 false —— 那才是「指针前进 step 个 pointee」的语义。
         ArrayList<IrValue> stepIndex = new ArrayList<>(1);
-        stepIndex.add(new IrIntValue(1));
+        stepIndex.add(new IrIntValue(chain.step()));
         GepInst step = new GepInst(NAMES.getLocalName(), pointer, stepIndex, false);
         latch.insertBefore(latch.getLast(), step);
 
-        pointer.addIncoming(start, preheader);
+        pointer.addIncoming(pointerBase, preheader);
         pointer.addIncoming(step, latch);
 
-        gep.replaceAllUsesWith(pointer);
-        gep.removeFromBlock();
+        chain.tail().replaceAllUsesWith(pointer);
+        // 从末端往回删：每一级都只有下一级这一个使用者，删掉后自然变成死指令。
+        for (int i = chain.geps().size() - 1; i >= 0; i--) {
+            chain.geps().get(i).removeFromBlock();
+        }
     }
 }
