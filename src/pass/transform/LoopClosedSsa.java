@@ -104,9 +104,6 @@ public class LoopClosedSsa extends TransformPass {
                 if (at == null || loop.body().contains(at)) {
                     continue;
                 }
-                if (at == exit && instr instanceof PhiInst) {
-                    continue;       // 出口块自己的 Phi 就是我们要建的那种，别自我封闭
-                }
                 if (!dominance.dominates(exit, at)) {
                     return false;   // 出口块管不到这个使用点，整条值放弃
                 }

@@ -6,6 +6,7 @@ import CLI.OptLevel;
 import backend.lower.FrameLowering;
 import backend.lower.Translator;
 import backend.opt.BlockLayout;
+import backend.opt.EmptyBlockElimination;
 import backend.opt.LoopConstantHoisting;
 import backend.regalloc.GraphColoringAllocator;
 import backend.regalloc.TrivialAllocator;
@@ -44,6 +45,7 @@ public class BackEnd extends End {
         FrameLowering.removeRedundantMoves(riscvModule);
 
         if (optimize) {
+            EmptyBlockElimination.run(riscvModule);
             BlockLayout.run(riscvModule);
         }
 
