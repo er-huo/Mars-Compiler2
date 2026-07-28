@@ -135,7 +135,7 @@ public class IrValue {
 ```
 IrValue
 ├── IrConstant            常量（编译期已知）
-│    ├── IrIntValue / IrFloatValue
+│    ├── IrIntValue / IrFloatValue / IrBoolValue   ← 按值单例，见下
 │    └── IrArrayValue
 ├── IrArgument            函数形参
 ├── IrBlock               基本块
@@ -146,6 +146,27 @@ IrValue
 ├── IrGlobalString        全局字符串常量
 └── VarInitializer        局部数组初始化的中间聚合体（辅助，不直接产出 IR）
 ```
+
+### 基本类型常量按值单例
+
+`IrIntValue` / `IrFloatValue` / `IrBoolValue` 的构造器是 **private**，
+只能走 `of(...)` 工厂；同一个数值在整个模块里**只有一个对象**。
+
+**为什么这条是不变式而不是优化**：IR 里到处用 `==` 判断「两个值是不是同一个值」——
+SSA 值本来就该按对象身份判等。若常量不单例，`phi [0, %a], [0, %b]` 的两个 `0`
+是两个对象，一切按身份判等的地方都会**静默失效**：`PhiSimplify` 漏消平凡 Phi、
+`GVN` 漏合并公共子表达式……这个坑在本项目里出现过两次
+（见 `doc/plan/stage3-midend-cleanup.md`）。与其要求每个使用点都记得「常量要按值比」，
+不如从根上让「同值即同对象」，并用 private 构造器把它变成**编译期强制**的。
+
+共享是安全的，三条理由：
+1. 常量**不可变**（字段 final，无 setter）；
+2. 常量不会成为 `replaceAllUsesWith` 的接收者（只会当替换值）；
+3. 后端 `Translator.operand` 对常量是**每次就地物化**（不进 `valueReg` 缓存），
+   因此不存在「一个常量寄存器被跨块复用」的支配性问题。
+
+⚠️ 浮点缓存键用 `floatToRawIntBits` 而非 `float`：`+0.0f` 与 `-0.0f` 位模式不同，
+必须是两个常量；不同载荷的 NaN 同理。
 
 **命名约定**（由 `NameAllocator` 分配）：
 - `%l<n>` 局部值（指令结果、alloca、参数落地地址）

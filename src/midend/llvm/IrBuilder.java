@@ -95,7 +95,7 @@ public class IrBuilder {
 
     public static GepInst generateStringGepInst(IrGlobalString globalString) {
         ArrayList<IrValue> index = new ArrayList<>();
-        index.add(new IrIntValue(0));
+        index.add(IrIntValue.of(0));
         GepInst gepInst = new GepInst(nameAllocator.getLocalName(), globalString, index, true);
         curBlock.addInstr(gepInst);
         return gepInst;

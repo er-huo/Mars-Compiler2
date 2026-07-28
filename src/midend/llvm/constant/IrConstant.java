@@ -17,10 +17,10 @@ public class IrConstant extends IrValue {
             float lv = getFloatValue(lhs);
             float rv = getFloatValue(rhs);
             return switch (type) {
-                case PLUS -> new IrFloatValue(lv + rv);
-                case MINUS -> new IrFloatValue(lv - rv);
-                case MUL -> new IrFloatValue(lv * rv);
-                case DIV -> new IrFloatValue(lv / rv);
+                case PLUS -> IrFloatValue.of(lv + rv);
+                case MINUS -> IrFloatValue.of(lv - rv);
+                case MUL -> IrFloatValue.of(lv * rv);
+                case DIV -> IrFloatValue.of(lv / rv);
                 default -> null;
             };
         }
@@ -28,11 +28,11 @@ public class IrConstant extends IrValue {
             int lv = getIntValue(lhs);
             int rv = getIntValue(rhs);
             return switch (type) {
-                case PLUS -> new IrIntValue(lv + rv);
-                case MINUS -> new IrIntValue(lv - rv);
-                case MUL -> new IrIntValue(lv * rv);
-                case DIV -> new IrIntValue(lv / rv);
-                case MOD -> new IrIntValue(lv % rv);
+                case PLUS -> IrIntValue.of(lv + rv);
+                case MINUS -> IrIntValue.of(lv - rv);
+                case MUL -> IrIntValue.of(lv * rv);
+                case DIV -> IrIntValue.of(lv / rv);
+                case MOD -> IrIntValue.of(lv % rv);
                 default -> null;
             };
         }
@@ -43,8 +43,8 @@ public class IrConstant extends IrValue {
             float number = irFloatValue.getValue();
             return switch (type) {
                 case PLUS -> irFloatValue;
-                case MINUS -> new IrFloatValue(-number);
-                case NOT -> new IrIntValue(number == 0 ? 1 : 0);
+                case MINUS -> IrFloatValue.of(-number);
+                case NOT -> IrIntValue.of(number == 0 ? 1 : 0);
                 default -> null;
             };
         }
@@ -52,8 +52,8 @@ public class IrConstant extends IrValue {
             int number = ((IrIntValue) value).getValue();
             return switch (type) {
                 case PLUS -> value;
-                case MINUS -> new IrIntValue(-number);
-                case NOT -> new IrIntValue(number == 0 ? 1 : 0);
+                case MINUS -> IrIntValue.of(-number);
+                case NOT -> IrIntValue.of(number == 0 ? 1 : 0);
                 default -> null;
             };
         }
@@ -61,14 +61,14 @@ public class IrConstant extends IrValue {
 
     public static IrIntValue toIntValue(IrConstant value) {
         if (value instanceof IrFloatValue) {
-            return new IrIntValue(getIntValue(value));
+            return IrIntValue.of(getIntValue(value));
         }
         return (IrIntValue) value;
     }
 
     public static IrFloatValue toFloatValue(IrConstant value) {
         if (value instanceof IrIntValue) {
-            return new IrFloatValue(getFloatValue(value));
+            return IrFloatValue.of(getFloatValue(value));
         }
         return (IrFloatValue) value;
     }

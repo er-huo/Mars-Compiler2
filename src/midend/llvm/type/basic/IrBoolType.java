@@ -16,7 +16,7 @@ public class IrBoolType extends IrType {
 
     @Override
     public IrConstant zero() {
-        return new IrBoolValue(0);
+        return IrBoolValue.of(0);
     }
 
     @Override

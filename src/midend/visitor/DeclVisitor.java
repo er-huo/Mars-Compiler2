@@ -199,19 +199,19 @@ public class DeclVisitor {
         ArrayList<IrValue> zeroIndex = new ArrayList<>();
         int dims = countDims(arrayType);
         for (int i = 0; i < dims; i++) {
-            zeroIndex.add(new IrIntValue(0));
+            zeroIndex.add(IrIntValue.of(0));
         }
         IrValue base = IrBuilder.generateGepInst(addr, zeroIndex);
 
         IrValue counter = IrBuilder.generateAllocaInst(IrTypeFactory.getIntType());
-        IrBuilder.generateStoreInstr(counter, new IrIntValue(0));
+        IrBuilder.generateStoreInstr(counter, IrIntValue.of(0));
 
         IrBlock condBlock = IrBuilder.generateBlock();
         IrBuilder.generateJumpInstr(condBlock);
         IrBuilder.setCurBlock(condBlock);
 
         IrValue cnt = IrBuilder.generateLoadInstr(counter);
-        IrValue cmp = IrBuilder.generateCmpInst(TokenType.LT, cnt, new IrIntValue(total));
+        IrValue cmp = IrBuilder.generateCmpInst(TokenType.LT, cnt, IrIntValue.of(total));
 
         IrBlock bodyBlock = IrBuilder.generateBlock();
         IrBlock endBlock = IrBuilder.generateBlock();
@@ -223,7 +223,7 @@ public class DeclVisitor {
         IrValue elemAddr = IrBuilder.generatePtrGepInst(base, stepIndex);
         IrBuilder.generateStoreInstr(elemAddr, basic.zero());
         IrValue cnt2 = IrBuilder.generateLoadInstr(counter);
-        IrValue next = IrBuilder.generateBinaryOperator(TokenType.PLUS, cnt2, new IrIntValue(1));
+        IrValue next = IrBuilder.generateBinaryOperator(TokenType.PLUS, cnt2, IrIntValue.of(1));
         IrBuilder.generateStoreInstr(counter, next);
         IrBuilder.generateJumpInstr(condBlock);
 

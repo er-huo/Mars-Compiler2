@@ -145,7 +145,7 @@ public class ExpVisitor {
 
         if (name.equals(LibFunction.STARTTIME) || name.equals(LibFunction.STOPTIME)) {
             ArrayList<IrValue> args = new ArrayList<>();
-            args.add(new IrIntValue(ident.getLineId()));
+            args.add(IrIntValue.of(ident.getLineId()));
             return IrBuilder.generateCallInst(function, args);
         }
         if (name.equals(LibFunction.PUTF)) {
@@ -213,7 +213,7 @@ public class ExpVisitor {
         IrType curRef = ((IrPointerType) addr.getType()).getReferenceType();
         if (curRef.isArray() && curRef != paramType.getReferenceType()) {
             ArrayList<IrValue> zero = new ArrayList<>();
-            zero.add(new IrIntValue(0));
+            zero.add(IrIntValue.of(0));
             addr = IrBuilder.generateGepInst(addr, zero);
         }
         return addr;

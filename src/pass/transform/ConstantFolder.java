@@ -26,11 +26,11 @@ final class ConstantFolder {
         }
         if (instruction instanceof ZextInst zext) {
             Integer value = intOf(zext.getValue());
-            return value == null ? null : new IrIntValue(value);
+            return value == null ? null : IrIntValue.of(value);
         }
         if (instruction instanceof SitofpInst sitofp) {
             Integer value = intOf(sitofp.getValue());
-            return value == null ? null : new IrFloatValue(value);
+            return value == null ? null : IrFloatValue.of(value);
         }
         if (instruction instanceof FptosiInst fptosi) {
             Float value = floatOf(fptosi.getValue());
@@ -38,7 +38,7 @@ final class ConstantFolder {
                     || value >= 2147483648.0f || value <= -2147483649.0f) {
                 return null;        // C 的越界转换是 UB，不冒险
             }
-            return new IrIntValue((int) (float) value);
+            return IrIntValue.of((int) (float) value);
         }
         return null;
     }
@@ -48,11 +48,11 @@ final class ConstantFolder {
         Integer b = intOf(rhs);
         if (a != null && b != null) {
             return switch (op) {
-                case ADD -> new IrIntValue(a + b);
-                case SUB -> new IrIntValue(a - b);
-                case MUL -> new IrIntValue(a * b);
-                case SDIV -> b == 0 ? null : new IrIntValue(a / b);
-                case SREM -> b == 0 ? null : new IrIntValue(a % b);
+                case ADD -> IrIntValue.of(a + b);
+                case SUB -> IrIntValue.of(a - b);
+                case MUL -> IrIntValue.of(a * b);
+                case SDIV -> b == 0 ? null : IrIntValue.of(a / b);
+                case SREM -> b == 0 ? null : IrIntValue.of(a % b);
                 default -> null;
             };
         }
@@ -72,7 +72,7 @@ final class ConstantFolder {
         if (result == null || Float.isNaN(result) || Float.isInfinite(result)) {
             return null;
         }
-        return new IrFloatValue(result);
+        return IrFloatValue.of(result);
     }
 
     private static IrConstant foldCmp(CmpInst.CmpType cmpType, CmpInst.OpType op,
@@ -92,7 +92,7 @@ final class ConstantFolder {
                 case SGE -> a >= b;
                 default -> null;
             };
-            return result == null ? null : new IrBoolValue(result ? 1 : 0);
+            return result == null ? null : IrBoolValue.of(result ? 1 : 0);
         }
         Float x = floatOf(lhs);
         Float y = floatOf(rhs);
@@ -108,7 +108,7 @@ final class ConstantFolder {
             case OGE -> x >= y;
             default -> null;
         };
-        return result == null ? null : new IrBoolValue(result ? 1 : 0);
+        return result == null ? null : IrBoolValue.of(result ? 1 : 0);
     }
 
     static IrValue simplify(IrInstruction instruction) {
@@ -133,16 +133,16 @@ final class ConstantFolder {
             }
             case SUB -> {
                 if (isInt(b, 0)) yield lhs;
-                yield lhs == rhs ? new IrIntValue(0) : null;      // x - x == 0
+                yield lhs == rhs ? IrIntValue.of(0) : null;      // x - x == 0
             }
             case MUL -> {
                 if (isInt(b, 1)) yield lhs;
                 if (isInt(a, 1)) yield rhs;
-                if (isInt(b, 0) || isInt(a, 0)) yield new IrIntValue(0);
+                if (isInt(b, 0) || isInt(a, 0)) yield IrIntValue.of(0);
                 yield null;
             }
             case SDIV -> isInt(b, 1) ? lhs : null;
-            case SREM -> isInt(b, 1) ? new IrIntValue(0) : null;
+            case SREM -> isInt(b, 1) ? IrIntValue.of(0) : null;
             default -> null;                                       // 浮点一律不动
         };
     }
@@ -152,8 +152,8 @@ final class ConstantFolder {
             return null;
         }
         return switch (cmp.getOpType()) {
-            case EQ, SLE, SGE -> new IrBoolValue(1);
-            case NE, SLT, SGT -> new IrBoolValue(0);
+            case EQ, SLE, SGE -> IrBoolValue.of(1);
+            case NE, SLT, SGT -> IrBoolValue.of(0);
             default -> null;
         };
     }

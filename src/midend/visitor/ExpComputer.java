@@ -95,10 +95,10 @@ public class ExpComputer {
 
     public static IrConstant computeValueConst(ValueConst valueConst) {
         if (valueConst.getType() == TokenType.INTCONST) {
-            return new IrIntValue(Integer.decode(valueConst.getName()));
+            return IrIntValue.of(Integer.decode(valueConst.getName()));
         }
         else if (valueConst.getType() == TokenType.FLOATCONST) {
-            return new IrFloatValue(Float.parseFloat(valueConst.getName()));
+            return IrFloatValue.of(Float.parseFloat(valueConst.getName()));
         }
         return null;
     }

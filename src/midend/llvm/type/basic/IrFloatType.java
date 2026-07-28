@@ -10,7 +10,7 @@ public class IrFloatType extends IrType {
 
     @Override
     public IrConstant zero() {
-        return new IrFloatValue(0);
+        return IrFloatValue.of(0);
     }
 
     @Override

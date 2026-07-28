@@ -10,7 +10,7 @@ public class IrIntType extends IrType {
 
     @Override
     public IrConstant zero() {
-        return new IrIntValue(0);
+        return IrIntValue.of(0);
     }
 
     @Override

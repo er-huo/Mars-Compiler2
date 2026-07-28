@@ -266,7 +266,7 @@ public class LoopStrengthReduction extends TransformPass {
         // latch: pnext = gep p, [step]
         // hasLeadingZero 必须是 false —— 那才是「指针前进 step 个 pointee」的语义。
         ArrayList<IrValue> stepIndex = new ArrayList<>(1);
-        stepIndex.add(new IrIntValue(chain.step()));
+        stepIndex.add(IrIntValue.of(chain.step()));
         GepInst step = new GepInst(NAMES.getLocalName(), pointer, stepIndex, false);
         latch.insertBefore(latch.getLast(), step);
 

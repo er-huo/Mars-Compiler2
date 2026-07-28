@@ -58,7 +58,7 @@ public class VarInitializer extends IrValue {
         IrType elementType = type.getElementType();
         for (int i = 0; i < values.size(); i++) {
             ArrayList<IrValue> nxt = new ArrayList<>(index);
-            nxt.add(new IrIntValue(i));
+            nxt.add(IrIntValue.of(i));
             if (elementType.isArray()) {
                 ((VarInitializer) values.get(i)).storeValue(value, nxt);
             }
