@@ -99,14 +99,14 @@ public class CfgNormalize extends TransformPass {
                 }
             }
             if (terminator == null) {
-                throw new IllegalStateException("cfg error: this block has no terminator");
+                continue;
             }
 
             ArrayList<IrInstruction> dead = new ArrayList<>();
             for (IrInstruction cur = terminator.getNext(); cur != null; cur = cur.getNext()) {
                 dead.add(cur);
             }
-            for (IrInstruction instr : dead) {
+            for (IrInstruction instr: dead) {
                 instr.removeFromBlock();
                 changed = true;
             }
@@ -127,7 +127,7 @@ public class CfgNormalize extends TransformPass {
         worklist.add(entry);
         while (!worklist.isEmpty()) {
             IrBlock block = worklist.removeLast();
-            for (IrBlock succ : block.getSuccessors()) {
+            for (IrBlock succ: block.getSuccessors()) {
                 if (reachable.add(succ)) {
                     worklist.add(succ);
                 }
