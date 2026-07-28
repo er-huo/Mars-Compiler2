@@ -27,6 +27,14 @@ public class CmpInst extends IrInstruction {
         opType = getOpType(type);
     }
 
+    public CmpInst(String name, CmpType cmpType, OpType opType, IrValue lhs, IrValue rhs) {
+        super(IrTypeFactory.getBoolType(), name);
+        addOperand(lhs);
+        addOperand(rhs);
+        this.cmpType = cmpType;
+        this.opType = opType;
+    }
+
     private OpType getOpType(TokenType type) {
         if (cmpType == CmpType.ICMP) {
             return switch (type) {

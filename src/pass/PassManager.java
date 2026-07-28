@@ -6,6 +6,7 @@ import midend.llvm.frame.IrModule;
 import pass.analysis.DominanceAnalysis;
 import pass.transform.CfgNormalize;
 import pass.transform.DeadCodeElimination;
+import pass.transform.FunctionInlining;
 import pass.transform.GlobalValueNumbering;
 import pass.transform.Mem2Reg;
 import pass.transform.PhiSimplify;
@@ -53,6 +54,14 @@ public class PassManager {
         register(afterSccp);
 
         register(new GlobalValueNumbering(module, afterSccp));
+        register(new SparseConditionalConstantPropagation(module));
+
+        register(new FunctionInlining(module));
+
+        register(new CfgNormalize(module));
+        DominanceAnalysis afterInlining = new DominanceAnalysis(module);
+        register(afterInlining);
+        register(new GlobalValueNumbering(module, afterInlining));
         register(new SparseConditionalConstantPropagation(module));
 
         register(new DeadCodeElimination(module));

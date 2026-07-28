@@ -3,6 +3,7 @@ package midend.llvm.instr.cal;
 import frontend.lexer.TokenType;
 import midend.llvm.IrValue;
 import midend.llvm.instr.IrInstruction;
+import midend.llvm.type.IrType;
 
 public class BinaryOperator extends IrInstruction {
     public enum OpType {
@@ -17,6 +18,13 @@ public class BinaryOperator extends IrInstruction {
         addOperand(lhs);
         addOperand(rhs);
         opType = getOpType(type);
+    }
+
+    public BinaryOperator(String name, IrType type, OpType opType, IrValue lhs, IrValue rhs) {
+        super(type, name);
+        addOperand(lhs);
+        addOperand(rhs);
+        this.opType = opType;
     }
 
     public OpType getOpType(TokenType type) {
