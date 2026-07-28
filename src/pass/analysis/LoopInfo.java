@@ -1,8 +1,13 @@
 package pass.analysis;
 
+import midend.llvm.IrValue;
+import midend.llvm.constant.basic.IrIntValue;
 import midend.llvm.frame.IrBlock;
 import midend.llvm.frame.IrFunction;
+import midend.llvm.instr.IrInstruction;
 import midend.llvm.instr.branch.JumpInst;
+import midend.llvm.instr.cal.BinaryOperator;
+import midend.llvm.instr.other.PhiInst;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -78,6 +83,35 @@ public final class LoopInfo {
             loop.preheader = findPreheader(loop);
         }
         return loops;
+    }
+
+    public static PhiInst basicInduction(Loop loop) {
+        if (loop.preheader == null || loop.latches.size() != 1) {
+            return null;
+        }
+        IrBlock latch = loop.latches.getFirst();
+        for (IrInstruction instr : loop.header.getInstructions()) {
+            if (!(instr instanceof PhiInst phi)) {
+                break;                          // Phi 恒在块首
+            }
+            if (phi.getIncomingCount() != 2 || !phi.getType().isInt()) {
+                continue;
+            }
+            if (phi.getIncomingValueFor(loop.preheader) == null
+                    || !(phi.getIncomingValueFor(latch) instanceof BinaryOperator update)
+                    || update.getOpType() != BinaryOperator.OpType.ADD) {
+                continue;
+            }
+            if ((isOne(update.getRhs()) && update.getLhs() == phi)
+                    || (isOne(update.getLhs()) && update.getRhs() == phi)) {
+                return phi;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isOne(IrValue value) {
+        return value instanceof IrIntValue intValue && intValue.getValue() == 1;
     }
 
     private static void collectBody(Loop loop, IrBlock latch) {

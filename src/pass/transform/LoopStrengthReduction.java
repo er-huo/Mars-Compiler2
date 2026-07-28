@@ -9,7 +9,6 @@ import midend.llvm.frame.IrFunction;
 import midend.llvm.frame.IrModule;
 import midend.llvm.instr.IrInstruction;
 import midend.llvm.instr.branch.BrInst;
-import midend.llvm.instr.cal.BinaryOperator;
 import midend.llvm.instr.cal.CmpInst;
 import midend.llvm.instr.memory.GepInst;
 import midend.llvm.instr.other.PhiInst;
@@ -73,7 +72,7 @@ public class LoopStrengthReduction extends TransformPass {
             return false;
         }
         IrBlock latch = loop.latches().getFirst();
-        PhiInst induction = findInduction(loop, preheader, latch);
+        PhiInst induction = LoopInfo.basicInduction(loop);
         if (induction == null || !hasNoWrapExit(loop, induction)) {
             return false;
         }
@@ -87,36 +86,6 @@ public class LoopStrengthReduction extends TransformPass {
             rewrite(chain, loop, preheader, latch, initial);
         }
         return true;
-    }
-
-    /** header 里形如 {@code i = phi [i0, preheader], [i+1, latch]} 的整型 Phi。 */
-    private static PhiInst findInduction(LoopInfo.Loop loop, IrBlock preheader, IrBlock latch) {
-        for (IrInstruction instr : loop.header().getInstructions()) {
-            if (!(instr instanceof PhiInst phi)) {
-                break;          // Phi 恒在块首
-            }
-            if (phi.getIncomingCount() != 2 || !phi.getType().isInt()) {
-                continue;
-            }
-            IrValue fromLatch = phi.getIncomingValueFor(latch);
-            if (phi.getIncomingValueFor(preheader) == null
-                    || !(fromLatch instanceof BinaryOperator update)
-                    || update.getOpType() != BinaryOperator.OpType.ADD) {
-                continue;
-            }
-            // 严格「+1」：非单位步长无法保证 §类注释 的 no-wrap 论证。
-            if (isOne(update.getRhs()) && update.getLhs() == phi) {
-                return phi;
-            }
-            if (isOne(update.getLhs()) && update.getRhs() == phi) {
-                return phi;
-            }
-        }
-        return null;
-    }
-
-    private static boolean isOne(IrValue value) {
-        return value instanceof IrIntValue intValue && intValue.getValue() == 1;
     }
 
     /**
@@ -185,22 +154,6 @@ public class LoopStrengthReduction extends TransformPass {
         return sites;
     }
 
-    /**
-     * 把 {@code gep(gep(base,[i]), 0, j)}（{@code j} 循环不变）整条并成一个归纳变量。
-     *
-     * <p><b>为什么必须做</b>：{@code GepSplit} 把 {@code &m[i][j]} 拆成两级，
-     * 只削减外层的话，内层那条「行首址 + j*4」就留在循环里每轮重算——
-     * 64×64 矩阵乘法的最内层因此白付 {@code slli} + {@code add} 两条指令。
-     *
-     * <p><b>步长怎么算</b>：外层指针每 +1 前进一整个 pointee。每穿过一层
-     * {@code [N x T]}（带前导 0 的下标），pointee 从 {@code [N x T]} 变成 {@code T}，
-     * 于是以 {@code T} 为单位的步长要乘 N；不带前导 0 的下标只是同类型偏移，步长不变。
-     * 全程只用到 {@code IrArrayType.getLen()}，<b>不需要字节大小</b>——
-     * 中端因此不必依赖后端的 {@code TypeSize}。
-     *
-     * <p>只在「每一级恰好一个使用」时延长——否则中间结果还有别人在用、删不掉，
-     * 白白多一个归纳变量。返回 null 表示这条链不可用。
-     */
     private static Chain extend(GepInst head, LoopInfo.Loop loop) {
         List<GepInst> geps = new ArrayList<>();
         geps.add(head);

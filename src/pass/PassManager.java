@@ -9,7 +9,9 @@ import pass.transform.DeadCodeElimination;
 import pass.transform.FunctionInlining;
 import pass.transform.GepSplit;
 import pass.transform.GlobalValueNumbering;
+import pass.transform.LoopClosedSsa;
 import pass.transform.LoopInvariantCodeMotion;
+import pass.transform.LoopSimplify;
 import pass.transform.LoopStrengthReduction;
 import pass.transform.Mem2Reg;
 import pass.transform.PhiSimplify;
@@ -70,10 +72,13 @@ public class PassManager {
         register(new SparseConditionalConstantPropagation(module));
 
         register(new CfgNormalize(module));
+        register(new LoopSimplify(module));
         DominanceAnalysis beforeLicm = new DominanceAnalysis(module);
         register(beforeLicm);
+        register(new LoopClosedSsa(module, beforeLicm));
         register(new LoopInvariantCodeMotion(module, beforeLicm));
         register(new LoopStrengthReduction(module, beforeLicm));
+        register(new PhiSimplify(module));
         register(new GlobalValueNumbering(module, beforeLicm));
 
         register(new DeadCodeElimination(module));
