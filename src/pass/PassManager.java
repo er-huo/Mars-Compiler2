@@ -7,7 +7,9 @@ import pass.analysis.DominanceAnalysis;
 import pass.transform.CfgNormalize;
 import pass.transform.DeadCodeElimination;
 import pass.transform.FunctionInlining;
+import pass.transform.GepSplit;
 import pass.transform.GlobalValueNumbering;
+import pass.transform.LoopInvariantCodeMotion;
 import pass.transform.Mem2Reg;
 import pass.transform.PhiSimplify;
 import pass.transform.SparseConditionalConstantPropagation;
@@ -48,6 +50,8 @@ public class PassManager {
         register(new Mem2Reg(module, dominance));
         register(new PhiSimplify(module));
 
+        register(new GepSplit(module));
+
         register(new SparseConditionalConstantPropagation(module));
         register(new CfgNormalize(module));
         DominanceAnalysis afterSccp = new DominanceAnalysis(module);
@@ -63,6 +67,12 @@ public class PassManager {
         register(afterInlining);
         register(new GlobalValueNumbering(module, afterInlining));
         register(new SparseConditionalConstantPropagation(module));
+
+        register(new CfgNormalize(module));
+        DominanceAnalysis beforeLicm = new DominanceAnalysis(module);
+        register(beforeLicm);
+        register(new LoopInvariantCodeMotion(module, beforeLicm));
+        register(new GlobalValueNumbering(module, beforeLicm));
 
         register(new DeadCodeElimination(module));
     }

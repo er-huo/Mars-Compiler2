@@ -111,6 +111,20 @@ public class IrBlock extends IrValue {
         return head;
     }
 
+    public void insertBefore(IrInstruction anchor, IrInstruction instruction) {
+        instruction.setBlock(this);
+        IrInstruction previous = anchor.getPrev();
+        instruction.setPrev(previous);
+        instruction.setNext(anchor);
+        anchor.setPrev(instruction);
+        if (previous == null) {
+            head = instruction;
+        } else {
+            previous.setNext(instruction);
+        }
+        size++;
+    }
+
     public void removeInstr(IrInstruction instruction) {
         IrInstruction prev = instruction.getPrev();
         IrInstruction next = instruction.getNext();
