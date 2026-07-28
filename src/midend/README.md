@@ -7,6 +7,9 @@ AST（`CompUnit`），遍历生成类 LLVM IR，交给后端（RISC-V）处理�
 - 目标 IR：LLVM 文本 IR 子集（SysY2022 所需）
 - 入口：`midend.MidEnd.work()` → `Visitor.visit(compUnit)`
 
+> ⚠️ 本文档只讲 **IR 本身与 AST→IR 的翻译**。建好的 IR 随后会经过一条 `-O1` 优化流水线
+> （mem2reg → SCCP → GVN → 函数内联 → 循环优化 → DCE），那部分见 **`src/pass/README.md`**。
+
 ---
 
 ## 目录

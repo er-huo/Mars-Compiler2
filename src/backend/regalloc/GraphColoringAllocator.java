@@ -46,6 +46,7 @@ public final class GraphColoringAllocator {
     }
 
     private void allocate() {
+        boolean coalesce = true;
         for (int iteration = 1; ; iteration++) {
             if (iteration > MAX_ITERATIONS) {
                 throw new IllegalStateException("register allocation did not converge in "
@@ -53,12 +54,23 @@ public final class GraphColoringAllocator {
             }
             Liveness liveness = Liveness.compute(function, regClass);
             InterferenceGraph graph = build(liveness);
-            List<Reg> order = simplify(graph, spillCosts());
+            Coalescer coalescer = new Coalescer(graph, regClass, colorCount);
+            if (coalesce) {
+                coalescer.run();
+            }
+            List<Reg> order = simplify(graph, spillCosts(coalescer));
             Map<Reg, PhysReg> colors = new HashMap<>();
-            List<VirtReg> spilled = select(graph, order, colors);
+            List<VirtReg> spilled = select(graph, coalescer, order, colors);
             if (spilled.isEmpty()) {
-                apply(colors);
+                apply(coalescer, colors);
                 return;
+            }
+            if (coalesce) {
+                // 保守合并不保证不引入溢出。一旦真溢出，关掉合并整轮重来，
+                // 退回已验证的 B1 行为，而不是在合并后的图上做溢出重写
+                // （代表节点对应多个原始虚拟寄存器，重写语义会变复杂且易错）。
+                coalesce = false;
+                continue;
             }
             rewriteSpills(spilled);
         }
@@ -120,25 +132,28 @@ public final class GraphColoringAllocator {
     }
 
     /** {@code Σ 10^loopDepth}，按 def/use 出现点累加；短命溢出临时代价视为无穷。 */
-    private Map<Reg, Long> spillCosts() {
+    private Map<Reg, Long> spillCosts(Coalescer coalescer) {
         Map<Reg, Long> costs = new HashMap<>();
         for (RiscvBlock block : function.getBlocks()) {
             long weight = weightOf(block.getLoopDepth());
             for (RiscvText instruction : block.getInstructions()) {
-                accumulate(costs, instruction.defs(), weight);
-                accumulate(costs, instruction.uses(), weight);
+                accumulate(costs, instruction.defs(), weight, coalescer);
+                accumulate(costs, instruction.uses(), weight, coalescer);
             }
         }
         for (Reg temp : spillTemps) {
-            costs.put(temp, Long.MAX_VALUE);
+            costs.put(coalescer.resolve(temp), Long.MAX_VALUE);
         }
         return costs;
     }
 
-    private void accumulate(Map<Reg, Long> costs, List<Reg> registers, long weight) {
+    private void accumulate(Map<Reg, Long> costs, List<Reg> registers, long weight,
+                            Coalescer coalescer) {
         for (Reg reg : registers) {
             if (reg.isVirtual() && regClass.covers(reg)) {
-                costs.merge(reg, weight, (a, b) -> a == Long.MAX_VALUE ? a : a + b);
+                // 代价记在合并后的代表上：合并节点被溢出意味着所有成员一起落栈。
+                costs.merge(coalescer.resolve(reg), weight,
+                        (a, b) -> a == Long.MAX_VALUE ? a : a + b);
             }
         }
     }
@@ -203,8 +218,8 @@ public final class GraphColoringAllocator {
 
     // ---- select -----------------------------------------------------------
 
-    private List<VirtReg> select(InterferenceGraph graph, List<Reg> order,
-                                 Map<Reg, PhysReg> colors) {
+    private List<VirtReg> select(InterferenceGraph graph, Coalescer coalescer,
+                                 List<Reg> order, Map<Reg, PhysReg> colors) {
         List<VirtReg> spilled = new ArrayList<>();
         for (int i = order.size() - 1; i >= 0; i--) {
             Reg node = order.get(i);
@@ -216,7 +231,7 @@ public final class GraphColoringAllocator {
                     used.add(color);
                 }
             }
-            PhysReg picked = pickColor(graph, node, used, colors);
+            PhysReg picked = pickColor(graph, coalescer, node, used, colors);
             if (picked == null) {
                 spilled.add((VirtReg) node);
             } else {
@@ -229,10 +244,14 @@ public final class GraphColoringAllocator {
     /**
      * 优先复用 move 另一端已定的颜色（消掉那条 mv），否则按池序取第一个可用的
      * —— 池序是 caller-saved 在前，省下 prologue/epilogue 的存取。
+     *
+     * <p>合并已经把「必然同色」的 move 吃掉了，这里处理的是判据没过、
+     * 但运气好仍能同色的那些。
      */
-    private PhysReg pickColor(InterferenceGraph graph, Reg node,
+    private PhysReg pickColor(InterferenceGraph graph, Coalescer coalescer, Reg node,
                               Set<PhysReg> used, Map<Reg, PhysReg> colors) {
-        for (Reg hint : graph.moveHints(node)) {
+        for (Reg raw : graph.moveHints(node)) {
+            Reg hint = coalescer.resolve(raw);
             PhysReg color = hint instanceof PhysReg physical ? physical : colors.get(hint);
             if (color != null && !used.contains(color) && regClass.pool().contains(color)) {
                 return color;
@@ -248,7 +267,7 @@ public final class GraphColoringAllocator {
 
     // ---- 应用着色 ---------------------------------------------------------
 
-    private void apply(Map<Reg, PhysReg> colors) {
+    private void apply(Coalescer coalescer, Map<Reg, PhysReg> colors) {
         for (RiscvBlock block : function.getBlocks()) {
             for (RiscvText instruction : block.getInstructions()) {
                 Set<Reg> targets = new LinkedHashSet<>();
@@ -263,7 +282,10 @@ public final class GraphColoringAllocator {
                     }
                 }
                 for (Reg target : targets) {
-                    PhysReg color = colors.get(target);
+                    // 被合并掉的虚拟寄存器没有自己的颜色，取其代表的。
+                    Reg representative = coalescer.resolve(target);
+                    PhysReg color = representative instanceof PhysReg physical
+                            ? physical : colors.get(representative);
                     if (color == null) {
                         throw new IllegalStateException(
                                 "unassigned register " + target + " in " + function.getName());
