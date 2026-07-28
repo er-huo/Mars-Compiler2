@@ -5,6 +5,8 @@ import CLI.End;
 import CLI.OptLevel;
 import backend.lower.FrameLowering;
 import backend.lower.Translator;
+import backend.opt.BlockLayout;
+import backend.opt.LoopConstantHoisting;
 import backend.regalloc.GraphColoringAllocator;
 import backend.regalloc.TrivialAllocator;
 import backend.riscv.frame.RiscvModule;
@@ -32,6 +34,7 @@ public class BackEnd extends End {
         riscvModule = new Translator(optimize).translate(irModule);
 
         if (optimize) {
+            LoopConstantHoisting.run(riscvModule);
             GraphColoringAllocator.run(riscvModule);
         } else {
             TrivialAllocator.run(riscvModule);
@@ -39,6 +42,10 @@ public class BackEnd extends End {
 
         FrameLowering.run(riscvModule);
         FrameLowering.removeRedundantMoves(riscvModule);
+
+        if (optimize) {
+            BlockLayout.run(riscvModule);
+        }
 
         dump(IO.Type.TARGET, riscvModule);
     }

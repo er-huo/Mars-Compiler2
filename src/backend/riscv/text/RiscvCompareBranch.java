@@ -26,6 +26,14 @@ public class RiscvCompareBranch extends RiscvText {
         return type;
     }
 
+    public Reg getRs1() {
+        return rs1;
+    }
+
+    public Reg getRs2() {
+        return rs2;
+    }
+
     public String getLabel() {
         return label;
     }

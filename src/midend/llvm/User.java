@@ -52,7 +52,7 @@ public abstract class User extends IrValue {
     }
 
     public void dropAllOperands() {
-        for (Use use : operands) {
+        for (Use use: operands) {
             IrValue value = use.getValue();
             if (value != null) {
                 value.removeUse(use);

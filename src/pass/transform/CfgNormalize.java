@@ -37,9 +37,6 @@ public class CfgNormalize extends TransformPass {
      * 合并直线块：若 A 的终结指令是无条件跳向 B，且 B 的唯一前驱就是 A，
      * 则把 B 的指令并入 A 并删除 B。
      *
-     * <p>SCCP 折掉常量条件的分支后会留下大量「只含一条 {@code jump}」的空块链
-     * （`b11: j b13` / `b13: j b14` …），这些跳转在目标机上是实打实的取指开销。
-     *
      * <p>三个前提缺一不可：
      * <ul>
      *   <li>A 的终结指令是 {@code JumpInst}（唯一后继）；
@@ -58,7 +55,7 @@ public class CfgNormalize extends TransformPass {
         boolean progressed = true;
         while (progressed) {
             progressed = false;
-            for (IrBlock a : new ArrayList<>(blocks)) {
+            for (IrBlock a: new ArrayList<>(blocks)) {
                 if (!(a.getLast() instanceof JumpInst jump)) {
                     continue;
                 }
@@ -68,8 +65,9 @@ public class CfgNormalize extends TransformPass {
                     continue;
                 }
 
-                for (IrBlock successor : b.getSuccessors()) {
-                    for (IrInstruction instr : successor.getInstructions()) {
+                // 变换 phi
+                for (IrBlock successor: b.getSuccessors()) {
+                    for (IrInstruction instr: successor.getInstructions()) {
                         if (instr instanceof PhiInst phi) {
                             phi.replaceOperand(b, a);
                         } else {
@@ -78,7 +76,7 @@ public class CfgNormalize extends TransformPass {
                     }
                 }
                 jump.removeFromBlock();
-                for (IrInstruction instr : b.getInstructions()) {
+                for (IrInstruction instr: b.getInstructions()) {
                     b.removeInstr(instr);
                     a.addInstr(instr);
                 }
@@ -92,16 +90,16 @@ public class CfgNormalize extends TransformPass {
 
     private boolean truncateAfterTerminator(IrFunction function) {
         boolean changed = false;
-        for (IrBlock block : function.getBlocks()) {
+        for (IrBlock block: function.getBlocks()) {
             IrInstruction terminator = null;
-            for (IrInstruction instr : block.getInstructions()) {
+            for (IrInstruction instr: block.getInstructions()) {
                 if (isTerminator(instr)) {
                     terminator = instr;
                     break;
                 }
             }
             if (terminator == null) {
-                continue;
+                throw new IllegalStateException("cfg error: this block has no terminator");
             }
 
             ArrayList<IrInstruction> dead = new ArrayList<>();
@@ -116,6 +114,7 @@ public class CfgNormalize extends TransformPass {
         return changed;
     }
 
+    // 这里不用消除后继 phi, 因为 sccp 做的很干净
     private boolean removeUnreachableBlocks(IrFunction function) {
         ArrayList<IrBlock> blocks = function.getBlocks();
         if (blocks.isEmpty()) {
@@ -135,7 +134,7 @@ public class CfgNormalize extends TransformPass {
             }
         }
         ArrayList<IrBlock> unreachable = new ArrayList<>();
-        for (IrBlock block : blocks) {
+        for (IrBlock block: blocks) {
             if (!reachable.contains(block)) {
                 unreachable.add(block);
             }
@@ -144,8 +143,8 @@ public class CfgNormalize extends TransformPass {
             return false;
         }
 
-        for (IrBlock block : unreachable) {
-            for (IrInstruction instr : block.getInstructions()) {
+        for (IrBlock block: unreachable) {
+            for (IrInstruction instr: block.getInstructions()) {
                 instr.removeFromBlock();
             }
         }
@@ -154,8 +153,6 @@ public class CfgNormalize extends TransformPass {
     }
 
     private boolean isTerminator(IrInstruction instr) {
-        return instr instanceof BrInst
-                || instr instanceof JumpInst
-                || instr instanceof RetInst;
+        return instr instanceof BrInst || instr instanceof JumpInst || instr instanceof RetInst;
     }
 }
