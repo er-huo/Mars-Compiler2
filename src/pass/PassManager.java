@@ -6,6 +6,7 @@ import midend.llvm.frame.IrModule;
 import pass.analysis.DominanceAnalysis;
 import pass.transform.CfgNormalize;
 import pass.transform.DeadCodeElimination;
+import pass.transform.DeadStoreElimination;
 import pass.transform.FunctionInlining;
 import pass.transform.GepSplit;
 import pass.transform.GlobalValueNumbering;
@@ -81,6 +82,7 @@ public class PassManager {
         register(new PhiSimplify(module));
         register(new GlobalValueNumbering(module, beforeLicm));
 
+        register(new DeadStoreElimination(module));
         register(new DeadCodeElimination(module));
     }
 }
