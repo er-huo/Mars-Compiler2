@@ -10,6 +10,7 @@ import midend.llvm.instr.branch.JumpInst;
 import midend.llvm.instr.branch.RetInst;
 import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.instr.other.CallInst;
+import pass.analysis.PurityAnalysis;
 import pass.tpass.TransformPass;
 
 import java.util.ArrayDeque;
@@ -20,6 +21,8 @@ import java.util.List;
 import java.util.Set;
 
 public class DeadCodeElimination extends TransformPass {
+
+    private PurityAnalysis purity;
     public DeadCodeElimination(IrModule module) {
         super(module);
     }
@@ -27,6 +30,7 @@ public class DeadCodeElimination extends TransformPass {
     @Override
     public boolean transform() {
         boolean changed = false;
+        purity = new PurityAnalysis(module);
         for (IrFunction function: module.getFunctions()) {
             if (function.isLibrary() || function.getBlocks().isEmpty()) {
                 continue;
@@ -73,8 +77,10 @@ public class DeadCodeElimination extends TransformPass {
     }
 
     private boolean isRoot(IrInstruction instr) {
-        return instr instanceof CallInst
-                || instr instanceof StoreInst
+        if (instr instanceof CallInst call) {
+            return !purity.isPure(call.getFunction());
+        }
+        return instr instanceof StoreInst
                 || instr instanceof BrInst
                 || instr instanceof JumpInst
                 || instr instanceof RetInst;

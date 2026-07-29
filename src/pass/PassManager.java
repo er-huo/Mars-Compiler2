@@ -5,6 +5,8 @@ import CLI.OptLevel;
 import midend.llvm.frame.IrModule;
 import pass.analysis.DominanceAnalysis;
 import pass.transform.CfgNormalize;
+import pass.transform.CodeSinking;
+import pass.transform.ConstantArgumentPropagation;
 import pass.transform.DeadCodeElimination;
 import pass.transform.DeadStoreElimination;
 import pass.transform.FunctionInlining;
@@ -82,6 +84,7 @@ public class PassManager {
         register(new PhiSimplify(module));
         register(new GlobalValueNumbering(module, beforeLicm));
 
+        register(new CodeSinking(module, beforeLicm));
         register(new DeadStoreElimination(module));
         register(new DeadCodeElimination(module));
     }

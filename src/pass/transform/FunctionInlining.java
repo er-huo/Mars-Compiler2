@@ -66,7 +66,7 @@ public class FunctionInlining extends TransformPass {
         Map<IrFunction, List<Site>> plan = new LinkedHashMap<>();
         Map<IrFunction, List<Site>> sitesByCallee = collectSites();
 
-        for (Map.Entry<IrFunction, List<Site>> entry : sitesByCallee.entrySet()) {
+        for (Map.Entry<IrFunction, List<Site>> entry: sitesByCallee.entrySet()) {
             IrFunction callee = entry.getKey();
             List<Site> sites = entry.getValue();
             if (isInlinable(callee) && withinBudget(callee, sites.size())) {
@@ -77,8 +77,8 @@ public class FunctionInlining extends TransformPass {
             return false;
         }
 
-        for (Map.Entry<IrFunction, List<Site>> entry : plan.entrySet()) {
-            for (Site site : entry.getValue()) {
+        for (Map.Entry<IrFunction, List<Site>> entry: plan.entrySet()) {
+            for (Site site: entry.getValue()) {
                 inline(site.caller(), site.call(), entry.getKey());
             }
         }
