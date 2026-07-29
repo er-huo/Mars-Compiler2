@@ -9,7 +9,6 @@ import midend.llvm.frame.IrFunction;
 import midend.llvm.frame.IrModule;
 import midend.llvm.instr.IrInstruction;
 import midend.llvm.instr.branch.BrInst;
-import midend.llvm.instr.cal.BinaryOperator;
 import midend.llvm.instr.cal.CmpInst;
 import midend.llvm.instr.memory.GepInst;
 import midend.llvm.instr.other.PhiInst;
@@ -89,13 +88,16 @@ public class LoopStrengthReduction extends TransformPass {
         return true;
     }
 
+    /**
+     * 出口条件必须是 {@code icmp slt i, bound}（bound 循环不变）且真边留在循环内。
+     * 这样进入循环体就有 {@code i <= INT_MAX-1}，{@code i+1} 不回绕。
+     */
     private static boolean hasNoWrapExit(LoopInfo.Loop loop, PhiInst induction) {
-        BrInst branch = exitingBranch(loop);
-        if (branch == null
+        if (!(loop.header().getLast() instanceof BrInst branch)
                 || !(branch.getCond() instanceof CmpInst compare)
                 || compare.getCmpType() != CmpInst.CmpType.ICMP
                 || compare.getOpType() != CmpInst.OpType.SLT
-                || !isInductionOrItsStep(compare.getLhs(), induction)) {
+                || compare.getLhs() != induction) {
             return false;
         }
         if (!loop.body().contains(branch.getTrueBlock())
@@ -103,31 +105,6 @@ public class LoopStrengthReduction extends TransformPass {
             return false;       // 真边必须留在循环内、假边必须离开
         }
         return isInvariant(compare.getRhs(), loop);
-    }
-
-    /** 决定「继不继续循环」的那条分支：未旋转时在 header，旋转后在 latch。 */
-    private static BrInst exitingBranch(LoopInfo.Loop loop) {
-        for (IrBlock candidate : List.of(loop.header(), loop.latches().getFirst())) {
-            if (candidate.getLast() instanceof BrInst branch
-                    && loop.body().contains(branch.getTrueBlock())
-                    != loop.body().contains(branch.getFalseBlock())) {
-                return branch;
-            }
-        }
-        return null;
-    }
-
-    private static boolean isInductionOrItsStep(IrValue value, PhiInst induction) {
-        if (value == induction) {
-            return true;
-        }
-        // 旋转后判定的是「下一轮的下标」，即 latch 上的那条 i+1。
-        for (int i = 0; i < induction.getIncomingCount(); i++) {
-            if (induction.getIncomingValue(i) == value) {
-                return value instanceof BinaryOperator;
-            }
-        }
-        return false;
     }
 
     private static boolean isInvariant(IrValue value, LoopInfo.Loop loop) {
