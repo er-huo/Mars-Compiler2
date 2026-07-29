@@ -16,6 +16,7 @@ import midend.llvm.instr.memory.LoadInst;
 import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.instr.other.CallInst;
 import midend.llvm.type.IrType;
+import pass.analysis.AliasAnalysis;
 import pass.analysis.DominanceAnalysis;
 import pass.analysis.DominanceInfo;
 import pass.tpass.TransformPass;
@@ -28,8 +29,6 @@ import java.util.Map;
 /**
  * 全局值编号：消除「算过一遍的表达式又算一遍」。
  *
- * <p>顺带做<b>块内</b> {@code load} 冗余消除：内存状态不随支配作用域继承，
- * 故这张表在每个块入口重置，且遇 {@code store}/{@code call} 整表清空。
  */
 public class GlobalValueNumbering extends TransformPass {
 
@@ -38,6 +37,9 @@ public class GlobalValueNumbering extends TransformPass {
     private final Map<Object, IrInstruction> valueTable = new HashMap<>();
 
     private boolean changed;
+
+    /** 每个函数一份——逃逸判断的缓存是按函数的。 */
+    private AliasAnalysis alias;
 
     public GlobalValueNumbering(IrModule module, DominanceAnalysis dominanceAnalysis) {
         super(module);
@@ -52,6 +54,7 @@ public class GlobalValueNumbering extends TransformPass {
                 continue;
             }
             valueTable.clear();
+            alias = new AliasAnalysis();
             visit(function.getBlocks().getFirst(), dominanceAnalysis.getInfo(function));
         }
         return changed;
@@ -59,19 +62,29 @@ public class GlobalValueNumbering extends TransformPass {
 
     private void visit(IrBlock block, DominanceInfo dominance) {
         List<Object> scope = new ArrayList<>();
-        Map<IrValue, LoadInst> availableLoads = new HashMap<>();
+        // 指针 → 该地址当前持有的值。来源有二：刚 load 出来的（值就是那条 load），
+        // 或刚 store 进去的（值就是被存的那个）。后者即 store→load 转发。
+        Map<IrValue, IrValue> memory = new HashMap<>();
 
         for (IrInstruction instr : block.getInstructions()) {
-            if (instr instanceof StoreInst || instr instanceof CallInst) {
-                availableLoads.clear();
+            if (instr instanceof StoreInst store) {
+                // 只清可能与被写地址重叠的条目——不同的全局 / 不同的 alloca 互不影响。
+                memory.keySet().removeIf(pointer
+                        -> AliasAnalysis.mayAlias(pointer, store.getAddr()));
+                memory.put(store.getAddr(), store.getValue());
+                continue;
+            }
+            if (instr instanceof CallInst) {
+                // 只清「外界看得见」的地址：没逃逸出本函数的 alloca 谁也改不了它。
+                memory.keySet().removeIf(alias::mayBeModifiedByCall);
                 continue;
             }
             if (instr instanceof LoadInst load) {
-                LoadInst prior = availableLoads.get(load.getPointer());
-                if (prior != null && prior.getType() == load.getType()) {
-                    replace(load, prior);
+                IrValue available = memory.get(load.getPointer());
+                if (available != null && available.getType() == load.getType()) {
+                    replace(load, available);
                 } else {
-                    availableLoads.put(load.getPointer(), load);
+                    memory.put(load.getPointer(), load);
                 }
                 continue;
             }
@@ -96,7 +109,7 @@ public class GlobalValueNumbering extends TransformPass {
         }
     }
 
-    private void replace(IrInstruction instruction, IrInstruction prior) {
+    private void replace(IrInstruction instruction, IrValue prior) {
         instruction.replaceAllUsesWith(prior);
         instruction.removeFromBlock();
         changed = true;

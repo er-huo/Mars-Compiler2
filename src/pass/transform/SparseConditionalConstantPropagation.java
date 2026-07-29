@@ -134,7 +134,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
                     continue;
                 }
                 // 新点亮一条入边就可能让 Phi 的 meet 结果下降，必须无条件重算。
-                for (IrInstruction instr : edge.to().getInstructions()) {
+                for (IrInstruction instr: edge.to().getInstructions()) {
                     if (instr instanceof PhiInst phi) {
                         visitPhi(phi);
                     } else {
@@ -142,7 +142,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
                     }
                 }
                 if (reachable.add(edge.to())) {
-                    for (IrInstruction instr : edge.to().getInstructions()) {
+                    for (IrInstruction instr: edge.to().getInstructions()) {
                         if (!(instr instanceof PhiInst)) {
                             visit(instr);
                         }
@@ -195,7 +195,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
         IrBlock from = br.getBlock();
         Lattice cond = latticeOf(br.getCond());
         if (cond.isTop()) {
-            return;             // 条件还没定，等它下降后被 ssaWorklist 唤醒
+            return;
         }
         if (cond.isConst()) {
             Integer taken = ConstantFolder.intOf(cond.constant);
@@ -272,7 +272,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
 
     private boolean foldBranches(IrFunction function) {
         boolean changed = false;
-        for (IrBlock block : new ArrayList<>(function.getBlocks())) {
+        for (IrBlock block: new ArrayList<>(function.getBlocks())) {
             if (!reachable.contains(block) || !(block.getLast() instanceof BrInst br)) {
                 continue;
             }
@@ -295,7 +295,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
 
     private boolean removeUnreachableBlocks(IrFunction function) {
         List<IrBlock> dead = new ArrayList<>();
-        for (IrBlock block : function.getBlocks()) {
+        for (IrBlock block: function.getBlocks()) {
             if (!reachable.contains(block)) {
                 dead.add(block);
             }
@@ -303,16 +303,16 @@ public class SparseConditionalConstantPropagation extends TransformPass {
         if (dead.isEmpty()) {
             return false;
         }
-        for (IrBlock block : dead) {
+        for (IrBlock block: dead) {
             // 先摘掉活块 Phi 里对本块的引用，再删指令，避免留下悬挂 incoming。
-            for (IrBlock successor : new ArrayList<>(block.getSuccessors())) {
+            for (IrBlock successor: new ArrayList<>(block.getSuccessors())) {
                 if (reachable.contains(successor)) {
                     removeIncomingFrom(successor, block);
                 }
             }
         }
-        for (IrBlock block : dead) {
-            for (IrInstruction instr : block.getInstructions()) {
+        for (IrBlock block: dead) {
+            for (IrInstruction instr: block.getInstructions()) {
                 instr.removeFromBlock();
             }
         }
@@ -345,7 +345,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
             }
             IrInstruction instr = worklist.poll();
             if (instr.getBlock() == null) {
-                continue;       // 已经被前面的化简摘掉了
+                continue;
             }
             IrValue replacement = ConstantFolder.fold(instr);
             if (replacement == null) {
@@ -356,7 +356,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
             }
             for (Use use : new ArrayList<>(instr.getUses())) {
                 if (use.getUser() instanceof IrInstruction user) {
-                    worklist.add(user);     // 化简可能级联，使用者重新入队
+                    worklist.add(user);
                 }
             }
             instr.replaceAllUsesWith(replacement);

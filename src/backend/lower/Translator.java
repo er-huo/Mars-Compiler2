@@ -65,6 +65,10 @@ import midend.llvm.type.basic.IrVoidType;
 import midend.llvm.type.derived.IrArrayType;
 import midend.llvm.type.derived.IrPointerType;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -171,6 +175,44 @@ public class Translator {
         return 0;
     }
 
+    private static List<IrBlock> translationOrder(IrFunction function) {
+        List<IrBlock> postorder = new ArrayList<>();
+        Set<IrBlock> visited = new HashSet<>();
+        Deque<IrBlock> stack = new ArrayDeque<>();
+        Deque<Integer> next = new ArrayDeque<>();
+
+        IrBlock entry = function.getBlocks().getFirst();
+        stack.push(entry);
+        next.push(0);
+        visited.add(entry);
+        while (!stack.isEmpty()) {
+            IrBlock block = stack.peek();
+            List<IrBlock> successors = block.getSuccessors();
+            int index = next.pop();
+            if (index < successors.size()) {
+                next.push(index + 1);
+                IrBlock successor = successors.get(index);
+                if (visited.add(successor)) {
+                    stack.push(successor);
+                    next.push(0);
+                }
+            } else {
+                postorder.add(stack.pop());
+            }
+        }
+
+        List<IrBlock> order = new ArrayList<>(function.getBlocks().size());
+        for (int i = postorder.size() - 1; i >= 0; i--) {
+            order.add(postorder.get(i));
+        }
+        for (IrBlock block : function.getBlocks()) {
+            if (!visited.contains(block)) {
+                order.add(block);
+            }
+        }
+        return order;
+    }
+
     private void translateFunction(IrFunction function) {
         curFunction = new RiscvFunction(label(function.getName()));
         module.addFunction(curFunction);
@@ -192,7 +234,7 @@ public class Translator {
         curBlock = blockMap.get(function.getBlocks().getFirst());
         lowerIncomingArgs(function);
 
-        for (IrBlock block : function.getBlocks()) {
+        for (IrBlock block : translationOrder(function)) {
             curBlock = blockMap.get(block);
             for (IrInstruction instr : block.getInstructions()) {
                 if (!(instr instanceof PhiInst)) {
