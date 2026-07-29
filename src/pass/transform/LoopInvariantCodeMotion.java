@@ -16,6 +16,7 @@ import midend.llvm.instr.memory.GepInst;
 import midend.llvm.instr.memory.LoadInst;
 import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.instr.other.CallInst;
+import pass.analysis.AliasAnalysis;
 import pass.analysis.DominanceAnalysis;
 import pass.analysis.DominanceInfo;
 import pass.analysis.LoopInfo;
@@ -70,7 +71,7 @@ public class LoopInvariantCodeMotion extends TransformPass {
         if (preheader == null) {
             return false;
         }
-        boolean memoryClobbered = hasMemoryClobber(loop);
+        AliasAnalysis alias = new AliasAnalysis();
 
         Set<IrInstruction> hoistable = new LinkedHashSet<>();
         boolean progressed = true;
@@ -87,7 +88,7 @@ public class LoopInvariantCodeMotion extends TransformPass {
                         break;
                     }
                     if (!hoistable.contains(instr)
-                            && canHoist(instr, loop, hoistable, memoryClobbered)) {
+                            && canHoist(instr, loop, hoistable, alias)) {
                         hoistable.add(instr);
                         progressed = true;
                     }
@@ -108,10 +109,15 @@ public class LoopInvariantCodeMotion extends TransformPass {
         return true;
     }
 
-    private static boolean hasMemoryClobber(LoopInfo.Loop loop) {
+    private static boolean mayBeClobbered(IrValue pointer, LoopInfo.Loop loop,
+                                          AliasAnalysis alias) {
         for (IrBlock block : loop.body()) {
             for (IrInstruction instr : block.getInstructions()) {
-                if (instr instanceof StoreInst || instr instanceof CallInst) {
+                if (instr instanceof StoreInst store
+                        && AliasAnalysis.mayAlias(pointer, store.getAddr())) {
+                    return true;
+                }
+                if (instr instanceof CallInst && alias.mayBeModifiedByCall(pointer)) {
                     return true;
                 }
             }
@@ -120,8 +126,8 @@ public class LoopInvariantCodeMotion extends TransformPass {
     }
 
     private static boolean canHoist(IrInstruction instr, LoopInfo.Loop loop,
-                                    Set<IrInstruction> hoistable, boolean memoryClobbered) {
-        if (!isHoistableKind(instr, memoryClobbered)) {
+                                    Set<IrInstruction> hoistable, AliasAnalysis alias) {
+        if (!isHoistableKind(instr, loop, alias)) {
             return false;
         }
         for (int i = 0; i < instr.getOperandCount(); i++) {
@@ -143,7 +149,8 @@ public class LoopInvariantCodeMotion extends TransformPass {
         return hoistable.contains(instr);
     }
 
-    private static boolean isHoistableKind(IrInstruction instr, boolean memoryClobbered) {
+    private static boolean isHoistableKind(IrInstruction instr, LoopInfo.Loop loop,
+                                           AliasAnalysis alias) {
         if (instr instanceof BinaryOperator binary) {
 
             return switch (binary.getOpType()) {
@@ -158,8 +165,10 @@ public class LoopInvariantCodeMotion extends TransformPass {
         }
         if (instr instanceof LoadInst load) {
             IrValue pointer = load.getPointer();
-            return !memoryClobbered
-                    && (pointer instanceof AllocaInst || pointer instanceof IrGlobalValue);
+            // 只提「指针本身就是标量 alloca 或全局」的 load：这类地址恒有效，
+            // 循环 0 次执行时提前读也不会越界。数组元素不在此列。
+            return (pointer instanceof AllocaInst || pointer instanceof IrGlobalValue)
+                    && !mayBeClobbered(pointer, loop, alias);
         }
         return false;
     }
