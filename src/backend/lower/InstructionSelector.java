@@ -56,8 +56,10 @@ final class InstructionSelector {
         }
         int multiplier = constant;
         long magnitude = Math.abs((long) multiplier);
-        if (multiplier != 0 && magnitude != 1 && (magnitude & (magnitude - 1)) != 0) {
-            return false;
+        boolean powerOfTwo = multiplier == 0 || magnitude == 1
+                || (magnitude & (magnitude - 1)) == 0;
+        if (!powerOfTwo) {
+            return selectShiftAddMultiply(binary, value, multiplier, magnitude);
         }
 
         if (multiplier == 0) {
@@ -77,6 +79,30 @@ final class InstructionSelector {
         emit(new RiscvBinary(RiscvBinary.BinaryType.SLLIW, dst, source,
                 Long.numberOfTrailingZeros(magnitude)));
         if (multiplier < 0 && multiplier != Integer.MIN_VALUE) {
+            emit(new RiscvUnary(RiscvUnary.UnaryType.NEGW, dst, dst));
+        }
+        return true;
+    }
+
+    private boolean selectShiftAddMultiply(BinaryOperator binary, IrValue value,
+                                           int multiplier, long magnitude) {
+        long lower = magnitude - 1;
+        long upper = magnitude + 1;
+        boolean minusOne = lower > 1 && (lower & (lower - 1)) == 0;   // |m| = 2^k + 1
+        boolean plusOne = (upper & (upper - 1)) == 0;                 // |m| = 2^k - 1
+        if (!minusOne && !plusOne) {
+            return false;
+        }
+        long shift = Long.numberOfTrailingZeros(minusOne ? lower : upper);
+
+        Reg source = translator.operand(value);
+        VirtReg shifted = newIntReg();
+        emit(new RiscvBinary(RiscvBinary.BinaryType.SLLIW, shifted, source, (int) shift));
+        VirtReg dst = translator.define(binary);
+        emit(new RiscvBinary(
+                minusOne ? RiscvBinary.BinaryType.ADDW : RiscvBinary.BinaryType.SUBW,
+                dst, shifted, source));
+        if (multiplier < 0) {
             emit(new RiscvUnary(RiscvUnary.UnaryType.NEGW, dst, dst));
         }
         return true;

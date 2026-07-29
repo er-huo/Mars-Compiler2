@@ -55,7 +55,7 @@ public final class LoopConstantHoisting {
             for (RiscvText instruction : block.getInstructions()) {
                 if (budget > 0 && instruction instanceof Li li && li.getRd().isVirtual()
                         && defCounts.getOrDefault(li.getRd(), 0) == 1
-                        && !usedOutsideBranch.contains(li.getRd())) {
+                        && worthHoisting(li, usedOutsideBranch)) {
                     Reg existing = available.get(li.getValue());
                     if (existing != null) {
                         // preheader 里已有同值常量：整条删掉，把使用点改指过去。
@@ -71,6 +71,26 @@ public final class LoopConstantHoisting {
             }
             block.replaceInstructions(kept);
         }
+    }
+
+    /**
+     * 什么样的 {@code li} 值得外提。两种，判据都是「这条指令<b>非存在不可</b>」：
+     *
+     * <ul>
+     *   <li><b>使用点全是条件分支</b>：RV64 的 {@code blt}/{@code bge} 是 B 型，
+     *       没有立即数形式，比较的右操作数只能先装进寄存器；</li>
+     *   <li><b>立即数装不进 imm12</b>：小立即数的使用者多半能把它折成 {@code addi} 之类的
+     *       立即数操作数，外提只是白白拉长一条活跃区；大立即数则必须实打实地物化
+     *       一次，把它搬到循环外就是每轮净省一条指令。典型来源是 LSR 的大步长
+     *       （{@code A[k][j]} 每轮跨一整行 = 4096 字节）。</li>
+     * </ul>
+     */
+    private static boolean worthHoisting(Li li, Set<Reg> usedOutsideBranch) {
+        return !usedOutsideBranch.contains(li.getRd()) || !fitsImm12(li.getValue());
+    }
+
+    private static boolean fitsImm12(int value) {
+        return value >= -2048 && value <= 2047;
     }
 
     private static void replaceUses(RiscvFunction function, Reg from, Reg to) {

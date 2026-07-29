@@ -518,8 +518,12 @@ public class Translator {
         if (Imm.fitsImm12(constOffset)) {
             emit(new RiscvBinary(RiscvBinary.BinaryType.ADDI, result, address, constOffset));
         } else {
-            emit(new Li(result, constOffset));
-            emit(new RiscvBinary(RiscvBinary.BinaryType.ADD, result, address, result));
+            // 常量单独占一个寄存器，不要把 li 与 add 的目标写成同一个——
+            // 那样这个寄存器就有两处定义，`LoopConstantHoisting` 会因此拒绝外提
+            // （它只搬单定义的 li），活跃区也白白拉长一截。
+            VirtReg offset = curFunction.newPointerVirtReg();
+            emit(new Li(offset, constOffset));
+            emit(new RiscvBinary(RiscvBinary.BinaryType.ADD, result, address, offset));
         }
         return result;
     }

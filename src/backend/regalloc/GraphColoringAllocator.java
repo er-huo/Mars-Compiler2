@@ -8,6 +8,8 @@ import backend.riscv.frame.RiscvBlock;
 import backend.riscv.frame.RiscvFunction;
 import backend.riscv.frame.RiscvModule;
 import backend.riscv.text.RiscvText;
+import backend.riscv.text.fake.La;
+import backend.riscv.text.fake.Li;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +25,9 @@ import java.util.Set;
 public final class GraphColoringAllocator {
 
     private static final int MAX_ITERATIONS = 10;
+
+    /** 可重算的值在挑溢出对象时的代价折扣：重算一条 li 比一次 ld 便宜得多，但不是免费。 */
+    private static final int REMAT_DISCOUNT = 8;
 
     private final RiscvFunction function;
     private final RegClass regClass;
@@ -131,7 +136,9 @@ public final class GraphColoringAllocator {
         return result;
     }
 
-    /** {@code Σ 10^loopDepth}，按 def/use 出现点累加；短命溢出临时代价视为无穷。 */
+    /**
+     * {@code Σ 10^loopDepth}，按 def/use 出现点累加；短命溢出临时代价视为无穷。
+     */
     private Map<Reg, Long> spillCosts(Coalescer coalescer) {
         Map<Reg, Long> costs = new HashMap<>();
         for (RiscvBlock block : function.getBlocks()) {
@@ -140,6 +147,13 @@ public final class GraphColoringAllocator {
                 accumulate(costs, instruction.defs(), weight, coalescer);
                 accumulate(costs, instruction.uses(), weight, coalescer);
             }
+        }
+        for (Reg reg : rematerializableDefs().keySet()) {
+            if (coalescer.resolve(reg) != reg) {
+                continue;
+            }
+            costs.computeIfPresent(reg,
+                    (key, cost) -> cost == Long.MAX_VALUE ? cost : Math.max(1, cost / REMAT_DISCOUNT));
         }
         for (Reg temp : spillTemps) {
             costs.put(coalescer.resolve(temp), Long.MAX_VALUE);
@@ -313,32 +327,51 @@ public final class GraphColoringAllocator {
      * 每个溢出值给一个独立栈槽（不按活跃性复用），def 后 store、use 前 reload，
      * 每处换成新建的短命虚拟寄存器。
      *
+     * <p><b>可重算的值不落栈</b>：若该值唯一的定义是 {@code li 常量} 或
+     * {@code la 全局地址}——两者都不读任何寄存器，因而在任何位置重算都得到同一个值——
+     * 就把定义整条删掉，改在每个使用点前原地重算一份。
+     * 省下的是一条 {@code sd}、一个栈槽，以及每次使用的 {@code ld} 换成一条 ALU 指令。
+     *
      * <p><b>关键点</b>：同一条指令内 def 与 use 都是该值时（{@code seqz dst,dst}、
      * {@code add addr,addr,scaled}），两侧必须复用<b>同一个</b>临时。
      */
     private void rewriteSpills(List<VirtReg> spilled) {
+        Map<Reg, RiscvText> rematerializable = rematerializableDefs();
+        Map<VirtReg, RiscvText> remat = new HashMap<>();
         Map<VirtReg, FrameObject> slots = new HashMap<>();
         for (VirtReg reg : spilled) {
-            slots.put(reg, function.getFrame()
-                    .create(FrameObject.Kind.SPILL, TrivialAllocator.bytesOf(reg.width())));
+            RiscvText definition = rematerializable.get(reg);
+            if (definition != null) {
+                remat.put(reg, definition);
+            } else {
+                slots.put(reg, function.getFrame()
+                        .create(FrameObject.Kind.SPILL, TrivialAllocator.bytesOf(reg.width())));
+            }
         }
         Set<Reg> spilledSet = new HashSet<>(spilled);
+        Set<RiscvText> droppedDefs = new HashSet<>(remat.values());
 
         for (RiscvBlock block : function.getBlocks()) {
             List<RiscvText> rewritten = new ArrayList<>();
             for (RiscvText instruction : block.getInstructions()) {
+                if (droppedDefs.contains(instruction)) {
+                    continue;               // 定义整条删掉，改在使用点重算
+                }
                 Map<VirtReg, VirtReg> temps = new HashMap<>();
                 for (Reg use : List.copyOf(instruction.uses())) {
                     if (spilledSet.contains(use)) {
                         VirtReg original = (VirtReg) use;
                         VirtReg temp = temps.computeIfAbsent(original, this::newSpillTemp);
-                        rewritten.add(TrivialAllocator.loadSlot(
-                                temp, slots.get(original), original.width()));
+                        RiscvText definition = remat.get(original);
+                        rewritten.add(definition != null
+                                ? recompute(definition, temp)
+                                : TrivialAllocator.loadSlot(
+                                        temp, slots.get(original), original.width()));
                     }
                 }
                 List<RiscvText> stores = new ArrayList<>();
                 for (Reg def : List.copyOf(instruction.defs())) {
-                    if (spilledSet.contains(def)) {
+                    if (spilledSet.contains(def) && !remat.containsKey(def)) {
                         VirtReg original = (VirtReg) def;
                         VirtReg temp = temps.computeIfAbsent(original, this::newSpillTemp);
                         stores.add(TrivialAllocator.storeSlot(
@@ -353,6 +386,40 @@ public final class GraphColoringAllocator {
             }
             block.replaceInstructions(rewritten);
         }
+    }
+
+    /**
+     * 「只被定义一次，且那条定义不读任何寄存器」的虚拟寄存器 → 那条定义指令。
+     *
+     * <p>只认 {@code li} 与 {@code la}：它们的结果只取决于指令本身，
+     * 搬到任何位置重算都得到同一个值。{@code FrameAddr} 也满足这一点，
+     * 但它要等 {@code FrameLowering} 才定值，这里保守不碰。
+     */
+    private Map<Reg, RiscvText> rematerializableDefs() {
+        Map<Reg, RiscvText> candidates = new HashMap<>();
+        Set<Reg> disqualified = new HashSet<>();
+        for (RiscvBlock block : function.getBlocks()) {
+            for (RiscvText instruction : block.getInstructions()) {
+                boolean cheap = instruction instanceof Li || instruction instanceof La;
+                for (Reg def : instruction.defs()) {
+                    if (!def.isVirtual() || !regClass.covers(def)) {
+                        continue;
+                    }
+                    if (!cheap || candidates.put(def, instruction) != null) {
+                        disqualified.add(def);      // 非 li/la，或有第二处定义
+                    }
+                }
+            }
+        }
+        candidates.keySet().removeAll(disqualified);
+        return candidates;
+    }
+
+    private static RiscvText recompute(RiscvText definition, Reg into) {
+        if (definition instanceof Li li) {
+            return new Li(into, li.getValue());
+        }
+        return new La(into, ((La) definition).getLabel());
     }
 
     private VirtReg newSpillTemp(VirtReg original) {
