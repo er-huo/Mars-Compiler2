@@ -80,6 +80,18 @@ public class GlobalValueNumbering extends TransformPass {
                 continue;
             }
             if (instr instanceof LoadInst load) {
+                if (alias.isReadOnly(load.getPointer())) {
+                    // 只读内存：读到的值恒定，可以像纯计算一样跨块参与值编号。
+                    Object loadKey = List.of("load", new Identity(load.getPointer()));
+                    IrInstruction seen = valueTable.get(loadKey);
+                    if (seen != null) {
+                        replace(load, seen);
+                    } else {
+                        valueTable.put(loadKey, load);
+                        scope.add(loadKey);
+                    }
+                    continue;
+                }
                 IrValue available = memory.get(load.getPointer());
                 if (available != null && available.getType() == load.getType()) {
                     replace(load, available);

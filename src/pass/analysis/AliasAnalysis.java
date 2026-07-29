@@ -15,6 +15,8 @@ public final class AliasAnalysis {
 
     private final Map<IrValue, Boolean> escaped = new HashMap<>();
 
+    private final Map<IrValue, Boolean> readOnly = new HashMap<>();
+
     /** 沿 GEP 链回溯到底座；不是 GEP 就是它自己。 */
     public static IrValue baseOf(IrValue pointer) {
         IrValue current = pointer;
@@ -56,6 +58,39 @@ public final class AliasAnalysis {
     public boolean mayBeModifiedByCall(IrValue pointer) {
         IrValue base = baseOf(pointer);
         return !(base instanceof AllocaInst) || escapes(base);
+    }
+
+    public boolean isReadOnly(IrValue pointer) {
+        IrValue base = baseOf(pointer);
+        if (!isIdentified(base)) {
+            return false;
+        }
+        Boolean known = readOnly.get(base);
+        if (known != null) {
+            return known;
+        }
+        readOnly.put(base, false);          // 递归保护：先按「写过」算
+        boolean result = neverWritten(base);
+        readOnly.put(base, result);
+        return result;
+    }
+
+    private boolean neverWritten(IrValue address) {
+        for (Use use : address.getUses()) {
+            IrValue user = (IrValue) use.getUser();
+            if (user instanceof GepInst gep) {
+                if (!neverWritten(gep)) {
+                    return false;
+                }
+            } else if (user instanceof LoadInst load) {
+                if (load.getPointer() != address) {
+                    return false;
+                }
+            } else {
+                return false;               // store、call 实参、以及一切没建模的用法
+            }
+        }
+        return true;
     }
 
     /**
