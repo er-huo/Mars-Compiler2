@@ -10,6 +10,7 @@ import pass.transform.ConstantArgumentPropagation;
 import pass.transform.DeadCodeElimination;
 import pass.transform.DeadStoreElimination;
 import pass.transform.FunctionInlining;
+import pass.transform.FunctionMemoization;
 import pass.transform.GepSplit;
 import pass.transform.GlobalValueNumbering;
 import pass.transform.LoopClosedSsa;
@@ -86,6 +87,7 @@ public class PassManager {
 
         register(new CodeSinking(module, beforeLicm));
         register(new DeadStoreElimination(module));
+        register(new FunctionMemoization(module));
         register(new DeadCodeElimination(module));
     }
 }

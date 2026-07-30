@@ -88,12 +88,12 @@ public class FunctionInlining extends TransformPass {
 
     private Map<IrFunction, List<Site>> collectSites() {
         Map<IrFunction, List<Site>> sites = new LinkedHashMap<>();
-        for (IrFunction caller : module.getFunctions()) {
+        for (IrFunction caller: module.getFunctions()) {
             if (caller.isLibrary()) {
                 continue;
             }
-            for (IrBlock block : caller.getBlocks()) {
-                for (IrInstruction instr : block.getInstructions()) {
+            for (IrBlock block: caller.getBlocks()) {
+                for (IrInstruction instr: block.getInstructions()) {
                     if (instr instanceof CallInst call) {
                         sites.computeIfAbsent(call.getFunction(), key -> new ArrayList<>())
                                 .add(new Site(caller, call));
@@ -127,7 +127,7 @@ public class FunctionInlining extends TransformPass {
             return false;
         }
         int returns = 0;
-        for (IrBlock block : callee.getBlocks()) {
+        for (IrBlock block: callee.getBlocks()) {
             for (IrInstruction instr : block.getInstructions()) {
                 if (instr instanceof CallInst) {
                     return false;       // 非叶子：从结构上排除一切递归展开
