@@ -511,8 +511,17 @@ Visitor.visit(compUnit):
 
 **VarInitializer**（局部数组初始化辅助，`src/midend/visitor/`）：
 镜像 `IrArrayValue` 的填充/补零逻辑，但元素是**运行期 `IrValue`**。
-`storeValue` 递归对每个元素生成 `getelementptr` + `store`，把逐个初值写入
-`alloca` 出的数组空间。
+
+局部数组的初始化按元素个数分两条路（`DeclVisitor.storeValue`）：
+
+| 元素数 | 产出 | 理由 |
+|--------|------|------|
+| **≤ 32** | `flatten()` 拿到展平后的最终值，**每个元素恰好一条 `store`**（含补零） | 循环每轮除 store 外还有比较/自增/跳转，而且给中端凭空多一个循环去分析（`LICM`/`LSR` 会在上面白做功） |
+| **> 32** | `emitZeroLoop` 置零循环 + `storeValue` 写非零初值 | 再大就函数体膨胀得不偿失 |
+
+> ⚠️ 走循环那条路时，被初值覆盖的前缀元素会**被写两遍**（先置零、再写值），
+> 因为 `storeValue` 只跳过零字面量、不跳过"已被循环置过零"的位置。
+> 这是已知的、仅存在于大数组路径上的冗余。
 
 ### 10.3 FuncVisitor（函数定义）
 

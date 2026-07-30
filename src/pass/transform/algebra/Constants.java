@@ -121,17 +121,4 @@ public final class Constants {
     public static Float floatOf(IrValue value) {
         return value instanceof IrFloatValue floatValue ? floatValue.getValue() : null;
     }
-
-    public static Object valueKey(IrConstant constant) {
-        if (constant instanceof IrIntValue value) {
-            return "i:" + value.getValue();
-        }
-        if (constant instanceof IrBoolValue value) {
-            return "b:" + value.getValue();
-        }
-        if (constant instanceof IrFloatValue value) {
-            return "f:" + Float.floatToRawIntBits(value.getValue());
-        }
-        return constant;
-    }
 }

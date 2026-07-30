@@ -33,7 +33,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 public class SparseConditionalConstantPropagation extends TransformPass {
@@ -44,19 +43,17 @@ public class SparseConditionalConstantPropagation extends TransformPass {
 
 
     private static final class Lattice {
-        static final Lattice TOP = new Lattice(null, null);
-        static final Lattice BOTTOM = new Lattice(null, null);
+        static final Lattice TOP = new Lattice(null);
+        static final Lattice BOTTOM = new Lattice(null);
 
         final IrConstant constant;
-        private final Object key;
 
-        private Lattice(IrConstant constant, Object key) {
+        private Lattice(IrConstant constant) {
             this.constant = constant;
-            this.key = key;
         }
 
         static Lattice of(IrConstant constant) {
-            return new Lattice(constant, Constants.valueKey(constant));
+            return new Lattice(constant);
         }
 
         boolean isTop() {
@@ -67,11 +64,9 @@ public class SparseConditionalConstantPropagation extends TransformPass {
             return constant != null;
         }
 
+        /** 常量<b>按值单例</b>（见 {@code IrIntValue} 的类注释），所以身份判等就是值判等。 */
         boolean sameAs(Lattice other) {
-            if (this == other) {
-                return true;
-            }
-            return isConst() && other.isConst() && Objects.equals(key, other.key);
+            return this == other || (isConst() && constant == other.constant);
         }
 
         static Lattice meet(Lattice a, Lattice b) {

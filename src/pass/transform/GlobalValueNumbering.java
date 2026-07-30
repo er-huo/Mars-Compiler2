@@ -172,10 +172,14 @@ public class GlobalValueNumbering extends TransformPass {
         return null;
     }
 
+    /**
+     * 操作数在哈希键里的表示：一律按<b>对象身份</b>。
+     *
+     * <p>常量不需要特殊处理——它们<b>按值单例</b>（见 {@code IrIntValue} 的类注释），
+     * 同值即同对象，身份判等就是值判等。
+     */
     private static Object operandKey(IrValue value) {
-        return value instanceof IrConstant constant
-                ? Constants.valueKey(constant)
-                : new Identity(value);
+        return new Identity(value);
     }
 
     private record Identity(IrValue value) {

@@ -9,28 +9,11 @@ import midend.llvm.instr.IrInstruction;
 import midend.llvm.instr.cal.BinaryOperator;
 import midend.llvm.instr.cal.CmpInst;
 
-/**
- * 恒等式与规范化——<b>只让 IR 变小或不变，一条指令都不新建</b>。
- *
- * <p>这条不变式是本子系统的分界线（见 {@code doc/plan/algebraic-normal-form.md} §8.2）：
- * 因为无条件划算、不需要任何收益判断，这些规则被放在 SCCP 的不动点循环里，
- * 在流水线的<b>每一处</b> SCCP 上跑，接得住内联 / LICM / LSR 之后新冒出来的形状。
- * 反过来，「会新建指令」的那些（同类项合并、公因子提取、约分）全部交给
- * {@link Polynomial}——那里才有判断划不划算所需的整棵表达式树。
- *
- * <p>不设 UB 守卫：{@code x/x → 1}、{@code x%x → 0} 里 {@code x == 0} 本就是 UB，
- * 编译器有权假定它不发生。
- */
 public final class Identities {
 
     private Identities() {
     }
 
-    // ------------------------------------------------------------------ 恒等式
-
-    /**
-     * @return 与这条指令等价的、<b>已经存在</b>的值；没有就返回 null
-     */
     public static IrValue simplify(IrInstruction instruction) {
         if (instruction instanceof BinaryOperator binary) {
             return simplifyBinary(binary);
@@ -82,8 +65,6 @@ public final class Identities {
                 if (is(b, -1) || is(a, -1)) yield IrIntValue.of(-1);
                 yield lhs == rhs ? lhs : null;                      // x | x
             }
-            // 浮点：同样只放行「返回已有值 / 常量」的，一条指令都不新建。
-            // 不设 ±0 / NaN / Inf 守卫——见 doc/plan/constant-folding-survey.md §4.5。
             case FMUL -> {
                 if (isOne(rhs)) yield lhs;
                 if (isOne(lhs)) yield rhs;
@@ -145,26 +126,6 @@ public final class Identities {
         };
     }
 
-    // ---------------------------------------------------------------- 规范化
-
-    /**
-     * 把常量一律挪到<b>右</b>操作数。
-     *
-     * <pre>
-     *   'a + x → x + 'a      'a * x → x * 'a      （浮点 fadd / fmul 同理）
-     *   'a &lt; x → x &gt; 'a      'a == x → x == 'a    （比较**同时翻转谓词**）
-     * </pre>
-     *
-     * <p>本身不消除任何指令，是**给别的规则喂料**：上面的恒等式与
-     * {@link Polynomial} 的拍平都按「常量在右」写，不先规范化，`1 + x` 这种写法就白白漏掉。
-     *
-     * <p>两侧都是常量时不换——那归 {@link Constants#fold} 管，在这里动手会来回拉锯。
-     *
-     * <p>顺带做 {@link Comparisons} 的比较式强度削减——它同样是纯粹的就地改写，
-     * 把 {@code sdiv} / {@code srem} 从比较里挪走。
-     *
-     * @return 是否改写了这条指令
-     */
     public static boolean canonicalize(IrInstruction instruction) {
         if (instruction instanceof CmpInst compare && Comparisons.reduce(compare)) {
             return true;
@@ -220,7 +181,6 @@ public final class Identities {
         };
     }
 
-    // ------------------------------------------------------------------ 小工具
 
     private static boolean is(Integer value, int expected) {
         return value != null && value == expected;
