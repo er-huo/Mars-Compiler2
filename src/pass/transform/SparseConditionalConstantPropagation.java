@@ -18,6 +18,12 @@ import midend.llvm.instr.other.CallInst;
 import midend.llvm.instr.other.PhiInst;
 import pass.transform.algebra.Constants;
 import pass.transform.algebra.Identities;
+import midend.llvm.global.IrGlobalValue;
+import midend.llvm.type.IrType;
+import midend.llvm.type.derived.IrArrayType;
+import midend.llvm.type.derived.IrPointerType;
+import pass.analysis.AliasAnalysis;
+import pass.analysis.ConstantMemory;
 import pass.tpass.TransformPass;
 
 import java.util.ArrayDeque;
@@ -86,9 +92,11 @@ public class SparseConditionalConstantPropagation extends TransformPass {
     private final Set<IrBlock> reachable = new HashSet<>();
     private final Deque<Edge> flowWorklist = new ArrayDeque<>();
     private final Deque<IrValue> ssaWorklist = new ArrayDeque<>();
+    private AliasAnalysis alias;
 
     @Override
     public boolean transform() {
+        alias = new AliasAnalysis();
         boolean changed = false;
         for (IrFunction function : module.getFunctions()) {
             if (function.isLibrary() || function.getBlocks().isEmpty()) {
@@ -199,8 +207,11 @@ public class SparseConditionalConstantPropagation extends TransformPass {
     }
 
     private Lattice evaluate(IrInstruction instruction) {
-        if (instruction instanceof LoadInst || instruction instanceof CallInst
-                || instruction instanceof AllocaInst || instruction instanceof GepInst) {
+        if (instruction instanceof LoadInst load) {
+            return evaluateLoad(load);
+        }
+        if (instruction instanceof CallInst || instruction instanceof AllocaInst
+                || instruction instanceof GepInst) {
             return Lattice.BOTTOM;
         }
         for (int i = 0; i < instruction.getOperandCount(); i++) {
@@ -214,6 +225,49 @@ public class SparseConditionalConstantPropagation extends TransformPass {
         }
         IrConstant folded = Constants.fold(instruction);
         return folded == null ? Lattice.BOTTOM : Lattice.of(folded);
+    }
+
+    private Lattice evaluateLoad(LoadInst load) {
+        if (!alias.isReadOnly(load.getPointer())) {
+            return Lattice.BOTTOM;
+        }
+        IrValue pointer = load.getPointer();
+        int flat = 0;
+        while (pointer instanceof GepInst gep) {
+            IrType stepped = referenceTypeOf(gep.getPointer());
+            ArrayList<IrValue> indices = gep.getIndex();
+            for (int i = 0; i < indices.size(); i++) {
+                Lattice index = latticeOf(indices.get(i));
+                if (index.isTop()) {
+                    return Lattice.TOP;             // 下标还没定，等下一轮
+                }
+                Integer value = index.isConst() ? Constants.intOf(index.constant) : null;
+                if (value == null) {
+                    return Lattice.BOTTOM;
+                }
+                if (i == 0 && !gep.hasLeadingZero()) {
+                    // 不带前导 0：第一个下标是**指针算术**，步长是整个被指类型，类型不变
+                    flat += value * ConstantMemory.scalarCount(stepped);
+                } else {
+                    if (!(stepped instanceof IrArrayType array)) {
+                        return Lattice.BOTTOM;
+                    }
+                    stepped = array.getElementType();
+                    flat += value * ConstantMemory.scalarCount(stepped);
+                }
+            }
+            pointer = gep.getPointer();
+        }
+        if (!(pointer instanceof IrGlobalValue global)) {
+            return Lattice.BOTTOM;
+        }
+        IrConstant value = ConstantMemory.elementAt(global.getValue(),
+                referenceTypeOf(global), flat);
+        return value == null ? Lattice.BOTTOM : Lattice.of(value);
+    }
+
+    private static IrType referenceTypeOf(IrValue pointer) {
+        return ((IrPointerType) pointer.getType()).getReferenceType();
     }
 
     private Lattice latticeOf(IrValue value) {
@@ -243,11 +297,11 @@ public class SparseConditionalConstantPropagation extends TransformPass {
 
     private boolean applyConstants(IrFunction function) {
         boolean changed = false;
-        for (IrBlock block : new ArrayList<>(function.getBlocks())) {
+        for (IrBlock block: new ArrayList<>(function.getBlocks())) {
             if (!reachable.contains(block)) {
                 continue;
             }
-            for (IrInstruction instr : block.getInstructions()) {
+            for (IrInstruction instr: block.getInstructions()) {
                 Lattice value = lattice.get(instr);
                 if (value == null || !value.isConst()) {
                     continue;   // TOP 只可能出现在不可达代码里
@@ -311,7 +365,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
     }
 
     private void removeIncomingFrom(IrBlock block, IrBlock pred) {
-        for (IrInstruction instr : block.getInstructions()) {
+        for (IrInstruction instr: block.getInstructions()) {
             if (instr instanceof PhiInst phi) {
                 phi.removeIncoming(pred);
             } else {

@@ -76,8 +76,8 @@ public final class AliasAnalysis {
     }
 
     private boolean neverWritten(IrValue address) {
-        for (Use use : address.getUses()) {
-            IrValue user = (IrValue) use.getUser();
+        for (Use use: address.getUses()) {
+            IrValue user = use.getUser();
             if (user instanceof GepInst gep) {
                 if (!neverWritten(gep)) {
                     return false;
