@@ -52,7 +52,7 @@ public class DeadStoreElimination extends TransformPass {
             }
             if (instr instanceof LoadInst load) {
                 overwritten.removeIf(address
-                        -> AliasAnalysis.mayAlias(address, load.getPointer()));
+                        -> alias.mayAlias(address, load.getPointer()));
                 continue;
             }
             if (instr instanceof CallInst) {

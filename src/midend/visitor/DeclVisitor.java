@@ -176,15 +176,59 @@ public class DeclVisitor {
         }
     }
 
+    /**
+     * 小到这个规模的局部数组，初始化直接摊成直线 store，不生成置零循环。
+     *
+     * <p>循环的每轮除了那条 store，还要一条 load / 一条比较 / 一条自增 / 一条跳转，
+     * 而且给中端凭空多出一个循环去分析（LICM、强度削减都会在上面白做功）。
+     * 直线展开则是每个元素恰好一条 store。上限取 32：再大就该用循环，
+     * 否则函数体膨胀得不偿失。
+     */
+    private static final int MAX_UNROLLED_ELEMENTS = 32;
+
     public static void storeValue(IrValue addr, IrValue value) {
         if (!value.getType().isArray()) {
             IrBuilder.generateStoreInstr(addr, value);
+            return;
         }
-        else {
-            VarInitializer varInitializer = (VarInitializer) value;
-            emitZeroLoop(addr, (IrArrayType) varInitializer.getType());
-            varInitializer.storeValue(addr, new ArrayList<>());
+        VarInitializer varInitializer = (VarInitializer) value;
+        IrArrayType arrayType = (IrArrayType) varInitializer.getType();
+        IrType scalarType = scalarTypeOf(arrayType);
+        ArrayList<IrValue> flat = varInitializer.flatten(scalarType);
+        if (flat.size() <= MAX_UNROLLED_ELEMENTS) {
+            storeFlat(addr, arrayType, flat);
+            return;
         }
+        emitZeroLoop(addr, arrayType);
+        varInitializer.storeValue(addr, new ArrayList<>());
+    }
+
+    /** 按展平顺序逐个元素 store；下标由展平序号还原成各维下标。 */
+    private static void storeFlat(IrValue addr, IrArrayType arrayType, ArrayList<IrValue> flat) {
+        int dims = countDims(arrayType);
+        int[] lengths = new int[dims];
+        IrType current = arrayType;
+        for (int i = 0; i < dims; i++) {
+            lengths[i] = ((IrArrayType) current).getLen();
+            current = ((IrArrayType) current).getElementType();
+        }
+        for (int offset = 0; offset < flat.size(); offset++) {
+            ArrayList<IrValue> index = new ArrayList<>(dims);
+            int rest = offset;
+            for (int i = dims - 1; i >= 0; i--) {
+                index.add(0, IrIntValue.of(rest % lengths[i]));
+                rest /= lengths[i];
+            }
+            IrBuilder.generateStoreInstr(IrBuilder.generateGepInst(addr, index), flat.get(offset));
+        }
+    }
+
+    private static IrType scalarTypeOf(IrType type) {
+        IrType current = type;
+        while (current.isArray()) {
+            current = ((IrArrayType) current).getElementType();
+        }
+        return current;
     }
 
     private static void emitZeroLoop(IrValue addr, IrArrayType arrayType) {

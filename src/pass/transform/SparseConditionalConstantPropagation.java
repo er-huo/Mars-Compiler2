@@ -123,6 +123,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
         return changed;
     }
 
+
     private void solve(IrFunction function) {
         flowWorklist.add(new Edge(null, function.getBlocks().getFirst()));
         while (!flowWorklist.isEmpty() || !ssaWorklist.isEmpty()) {
@@ -376,17 +377,12 @@ public class SparseConditionalConstantPropagation extends TransformPass {
 
     private boolean simplifyToFixpoint(IrFunction function) {
         Deque<IrInstruction> worklist = new ArrayDeque<>();
-        for (IrBlock block : function.getBlocks()) {
+        for (IrBlock block: function.getBlocks()) {
             worklist.addAll(block.getInstructions());
         }
 
         boolean changed = false;
-        int guard = 0;
         while (!worklist.isEmpty()) {
-            if (++guard > 1_000_000) {
-                throw new IllegalStateException(
-                        "SCCP simplification did not converge in " + function.getName());
-            }
             IrInstruction instr = worklist.poll();
             if (instr.getBlock() == null) {
                 continue;

@@ -114,7 +114,7 @@ public class LoopInvariantCodeMotion extends TransformPass {
         for (IrBlock block : loop.body()) {
             for (IrInstruction instr : block.getInstructions()) {
                 if (instr instanceof StoreInst store
-                        && AliasAnalysis.mayAlias(pointer, store.getAddr())) {
+                        && alias.mayAlias(pointer, store.getAddr())) {
                     return true;
                 }
                 if (instr instanceof CallInst && alias.mayBeModifiedByCall(pointer)) {

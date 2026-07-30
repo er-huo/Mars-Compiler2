@@ -69,6 +69,50 @@ public class VarInitializer extends IrValue {
         }
     }
 
+    /**
+     * 按<b>展平顺序</b>列出每个标量元素的最终值，没写到的位置补零。
+     *
+     * <p>给"小数组直接摊成直线 store"用：数组本身是未初始化内存，
+     * 所以补的零也得真写进去，不能像 {@link #storeValue} 那样跳过——
+     * 那里的零是靠前面的置零循环兜底的。
+     */
+    public ArrayList<IrValue> flatten(IrType elementType) {
+        ArrayList<IrValue> flat = new ArrayList<>();
+        collect(flat, elementType);
+        return flat;
+    }
+
+    private void collect(ArrayList<IrValue> flat, IrType scalarType) {
+        IrType elementType = type.getElementType();
+        int perElement = scalarCount(elementType);
+        for (int i = 0; i < type.getLen(); i++) {
+            IrValue value = i < values.size() ? values.get(i) : null;
+            if (elementType.isArray()) {
+                if (value instanceof VarInitializer nested) {
+                    nested.collect(flat, scalarType);
+                } else {
+                    for (int k = 0; k < perElement; k++) {
+                        flat.add(scalarType.zero());
+                    }
+                }
+            } else {
+                flat.add(value == null ? scalarType.zero()
+                        : ExpVisitor.toTargetType(value, elementType));
+            }
+        }
+    }
+
+    private static int scalarCount(IrType type) {
+        int count = 1;
+        IrType current = type;
+        while (current.isArray()) {
+            IrArrayType array = (IrArrayType) current;
+            count *= array.getLen();
+            current = array.getElementType();
+        }
+        return count;
+    }
+
     private static boolean isZeroLiteral(IrValue value) {
         if (value instanceof IrIntValue intValue) {
             return intValue.getValue() == 0;

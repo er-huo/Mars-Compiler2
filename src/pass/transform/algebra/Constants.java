@@ -12,16 +12,6 @@ import midend.llvm.instr.cal.FptosiInst;
 import midend.llvm.instr.cal.SitofpInst;
 import midend.llvm.instr.cal.ZextInst;
 
-/**
- * 全常量求值——把操作数全是常量的一条指令算成一个常量。
- *
- * <p><b>纯函数，不碰 IR。</b>SCCP 的格求值、{@link Identities}、{@link Polynomial}
- * 都建立在它上面；GVN 只用其中的 {@link #valueKey}。
- *
- * <p>整数溢出按 Java 的 int 回绕处理，与 RV64 的 {@code addw}/{@code mulw} 一致，
- * 因此不必特判。唯一保留的守卫是**除数为 0**——那不是化简的合法性守卫，
- * 是编译器自己别抛异常。
- */
 public final class Constants {
 
     private Constants() {
@@ -44,11 +34,7 @@ public final class Constants {
         }
         if (instruction instanceof FptosiInst fptosi) {
             Float value = floatOf(fptosi.getValue());
-            if (value == null || Float.isNaN(value)
-                    || value >= 2147483648.0f || value <= -2147483649.0f) {
-                return null;        // C 的越界转换是 UB，不冒险
-            }
-            return IrIntValue.of((int) (float) value);
+            return value == null ? null : IrIntValue.of((int) (float) value);
         }
         return null;
     }
@@ -80,7 +66,7 @@ public final class Constants {
             case FDIV -> x / y;
             default -> null;
         };
-        if (result == null || Float.isNaN(result) || Float.isInfinite(result)) {
+        if (result == null) {
             return null;
         }
         return IrFloatValue.of(result);
@@ -136,12 +122,6 @@ public final class Constants {
         return value instanceof IrFloatValue floatValue ? floatValue.getValue() : null;
     }
 
-    /**
-     * 常量在哈希键里的表示：**按数值而非对象身份**。
-     *
-     * <p>GVN 与 SCCP 的格都靠它。写成对象身份会让 `add %a, 1` 与另一处的 `add %a, 1`
-     * 编不到一个号上——静默失效，不报错。
-     */
     public static Object valueKey(IrConstant constant) {
         if (constant instanceof IrIntValue value) {
             return "i:" + value.getValue();

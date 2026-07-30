@@ -71,7 +71,7 @@ public class GlobalValueNumbering extends TransformPass {
             if (instr instanceof StoreInst store) {
                 // 只清可能与被写地址重叠的条目——不同的全局 / 不同的 alloca 互不影响。
                 memory.keySet().removeIf(pointer
-                        -> AliasAnalysis.mayAlias(pointer, store.getAddr()));
+                        -> alias.mayAlias(pointer, store.getAddr()));
                 memory.put(store.getAddr(), store.getValue());
                 continue;
             }
