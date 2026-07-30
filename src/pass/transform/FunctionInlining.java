@@ -172,7 +172,7 @@ public class FunctionInlining extends TransformPass {
 
     private static int effectiveInstructions(IrFunction callee) {
         int total = 0;
-        for (IrBlock block : callee.getBlocks()) {
+        for (IrBlock block: callee.getBlocks()) {
             total += block.size();
         }
         return total;
@@ -190,7 +190,7 @@ public class FunctionInlining extends TransformPass {
         }
 
         List<IrBlock> clonedBlocks = new ArrayList<>();
-        for (IrBlock source : callee.getBlocks()) {
+        for (IrBlock source: callee.getBlocks()) {
             IrBlock clone = new IrBlock(NAMES.getBlockName());
             map.put(source, clone);
             clonedBlocks.add(clone);
@@ -202,9 +202,9 @@ public class FunctionInlining extends TransformPass {
         IrBlock entry = caller.getBlocks().getFirst();
 
         // 第一遍：克隆指令，操作数暂时仍指向被调方的原值。
-        for (IrBlock source : callee.getBlocks()) {
+        for (IrBlock source: callee.getBlocks()) {
             IrBlock target = (IrBlock) map.get(source);
-            for (IrInstruction instr : source.getInstructions()) {
+            for (IrInstruction instr: source.getInstructions()) {
                 if (instr instanceof AllocaInst alloca) {
                     // 统一放到调用方 entry 首部，保持「alloca 聚在 entry 首」的全局不变式。
                     AllocaInst clone =
@@ -225,7 +225,7 @@ public class FunctionInlining extends TransformPass {
         }
 
         // 第二遍：把操作数整体重定向到克隆体。
-        for (IrInstruction clone : clones) {
+        for (IrInstruction clone: clones) {
             for (int i = 0; i < clone.getOperandCount(); i++) {
                 IrValue mapped = map.get(clone.getOperand(i));
                 if (mapped != null) {
@@ -249,21 +249,18 @@ public class FunctionInlining extends TransformPass {
         blocks.add(index + clonedBlocks.size(), continuation);
     }
 
-    /**
-     * 在 {@code call} 之后切开 {@code origin}：其后的指令整体搬进新的 continuation 块。
-     */
     private IrBlock splitAfter(IrBlock origin, CallInst call) {
         IrBlock continuation = new IrBlock(NAMES.getBlockName());
         List<IrInstruction> tail = new ArrayList<>();
         for (IrInstruction cur = call.getNext(); cur != null; cur = cur.getNext()) {
             tail.add(cur);
         }
-        for (IrInstruction instr : tail) {
+        for (IrInstruction instr: tail) {
             origin.removeInstr(instr);
             continuation.addInstr(instr);
         }
-        for (IrBlock successor : continuation.getSuccessors()) {
-            for (IrInstruction instr : successor.getInstructions()) {
+        for (IrBlock successor: continuation.getSuccessors()) {
+            for (IrInstruction instr: successor.getInstructions()) {
                 if (instr instanceof PhiInst phi) {
                     phi.replaceOperand(origin, continuation);
                 } else {
@@ -274,10 +271,6 @@ public class FunctionInlining extends TransformPass {
         return continuation;
     }
 
-    /**
-     * 多返回点用一个 Phi 在 continuation 块首合并——rv64 在它那一层用「返回槽 alloca +
-     * 每个 ret 写槽 + join 块 load」模拟 φ，我们直接用 φ，省一次栈往返。
-     */
     private IrValue mergeReturns(IrFunction callee, IrBlock continuation,
                                  List<IrBlock> returnBlocks, List<IrValue> returnValues,
                                  Map<IrValue, IrValue> map) {

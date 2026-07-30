@@ -78,17 +78,36 @@ public class Mem2Reg extends TransformPass {
 
     private List<AllocaInst> collectPromotableAllocas(IrFunction function) {
         List<AllocaInst> result = new ArrayList<>();
-        for (IrInstruction instr : function.getBlocks().getFirst().getInstructions()) {
-            if (instr instanceof AllocaInst alloca && isPromotable(alloca)) {
+        IrBlock entry = function.getBlocks().getFirst();
+        for (IrInstruction instr : entry.getInstructions()) {
+            if (instr instanceof AllocaInst alloca && isPromotable(alloca, entry)) {
                 result.add(alloca);
             }
         }
         return result;
     }
 
-    private boolean isPromotable(AllocaInst alloca) {
+    private boolean isPromotable(AllocaInst alloca, IrBlock entry) {
         IrType type = alloca.getAllocateType();
-        return type.isFloat() || type.isInt();
+        if (type.isFloat() || type.isInt()) {
+            return true;
+        }
+        if (!type.isPointer()) {
+            return false;
+        }
+        StoreInst only = null;
+        for (Use use: alloca.getUses()) {
+            if (use.getUser() instanceof StoreInst store && store.getAddr() == alloca) {
+                if (only != null || store.getBlock() != entry) {
+                    return false;
+                }
+                only = store;
+            } else if (!(use.getUser() instanceof LoadInst load
+                    && load.getPointer() == alloca)) {
+                return false;
+            }
+        }
+        return only != null;
     }
 
     private void insertPhis(List<AllocaInst> promotable, DominanceInfo dominance,
