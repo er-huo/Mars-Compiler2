@@ -30,17 +30,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * 稀疏条件常量传播（Wegman–Zadeck SCCP）。
- *
- * <p>相对朴素常量折叠多两项能力：
- * <ol>
- *   <li><b>Phi 只在已证明可执行的入边上取 meet</b> —— {@code if (1) x=1; else x=2;}
- *       之后的 Phi 能折成 1；
- *   <li><b>条件为常量的分支只点亮被取的那条边</b> —— 另一侧整块不可达，
- *       其中的值不会反过来污染下游。
- * </ol>
- */
 public class SparseConditionalConstantPropagation extends TransformPass {
 
     public SparseConditionalConstantPropagation(IrModule module) {
@@ -125,7 +114,6 @@ public class SparseConditionalConstantPropagation extends TransformPass {
         changed |= simplifyToFixpoint(function);
         return changed;
     }
-
 
     private void solve(IrFunction function) {
         flowWorklist.add(new Edge(null, function.getBlocks().getFirst()));

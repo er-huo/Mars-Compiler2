@@ -9,6 +9,7 @@ import pass.transform.algebra.AlgebraicSimplify;
 import pass.transform.CodeSinking;
 import pass.transform.ConstantArgumentPropagation;
 import pass.transform.DeadCodeElimination;
+import pass.transform.ConstantGlobalFolding;
 import pass.transform.DeadStoreElimination;
 import pass.transform.FunctionInlining;
 import pass.transform.FunctionMemoization;
@@ -58,6 +59,8 @@ public class PassManager {
         register(new Mem2Reg(module, dominance));
         register(new PhiSimplify(module));
 
+        // 排在 GepSplit 之前：多维下标还在同一条 GEP 上，一步就能读出是第几个元素
+        register(new ConstantGlobalFolding(module));
         register(new GepSplit(module));
 
         register(new SparseConditionalConstantPropagation(module));
@@ -74,7 +77,6 @@ public class PassManager {
         DominanceAnalysis afterInlining = new DominanceAnalysis(module);
         register(afterInlining);
         register(new GepSplit(module));
-        // 先把算术形状定下来，再让 GVN 收割重复子式、让 LSR 在最终形状上做强度削减
         register(new AlgebraicSimplify(module));
         register(new GlobalValueNumbering(module, afterInlining));
         register(new SparseConditionalConstantPropagation(module));
