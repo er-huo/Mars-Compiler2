@@ -34,7 +34,8 @@ final class InstructionSelector {
         return selectPowerOfTwoDivRem(binary)
                 || selectMagicDivRem(binary)
                 || selectConstantMultiply(binary)
-                || selectImmediateAddSub(binary);
+                || selectImmediateAddSub(binary)
+                || selectImmediateBitwise(binary);
     }
 
     /**
@@ -286,6 +287,31 @@ final class InstructionSelector {
         } while (q1 < delta || (q1 == delta && r1 == 0));
         int multiplier = (int) (q2 + 1);
         return new SignedMagic(divisor < 0 ? -multiplier : multiplier, p - 32);
+    }
+
+    /** 按位与/或的常量操作数 → {@code andi} / {@code ori}，省掉一条 {@code li}。 */
+    private boolean selectImmediateBitwise(BinaryOperator binary) {
+        RiscvBinary.BinaryType type = switch (binary.getOpType()) {
+            case AND -> RiscvBinary.BinaryType.ANDI;
+            case OR -> RiscvBinary.BinaryType.ORI;
+            default -> null;
+        };
+        if (type == null) {
+            return false;
+        }
+        // 可交换，两侧常量都吃
+        Integer constant = constantOf(binary.getRhs());
+        IrValue source = binary.getLhs();
+        if (constant == null) {
+            constant = constantOf(binary.getLhs());
+            source = binary.getRhs();
+        }
+        if (constant == null || constant < Imm.IMM12_MIN || constant > Imm.IMM12_MAX) {
+            return false;
+        }
+        emit(new RiscvBinary(type, translator.define(binary),
+                translator.operand(source), (int) constant));
+        return true;
     }
 
     /** i32 常量加减 → {@code addiw}，把 {@code li + addw/subw} 两条压成一条。 */

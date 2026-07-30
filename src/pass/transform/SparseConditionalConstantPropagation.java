@@ -16,6 +16,8 @@ import midend.llvm.instr.memory.LoadInst;
 import midend.llvm.instr.memory.StoreInst;
 import midend.llvm.instr.other.CallInst;
 import midend.llvm.instr.other.PhiInst;
+import pass.transform.algebra.Constants;
+import pass.transform.algebra.Identities;
 import pass.tpass.TransformPass;
 
 import java.util.ArrayDeque;
@@ -59,7 +61,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
         }
 
         static Lattice of(IrConstant constant) {
-            return new Lattice(constant, ConstantFolder.valueKey(constant));
+            return new Lattice(constant, Constants.valueKey(constant));
         }
 
         boolean isTop() {
@@ -198,7 +200,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
             return;
         }
         if (cond.isConst()) {
-            Integer taken = ConstantFolder.intOf(cond.constant);
+            Integer taken = Constants.intOf(cond.constant);
             if (taken != null) {
                 addFlowEdge(from, taken != 0 ? br.getTrueBlock() : br.getFalseBlock());
                 return;
@@ -222,7 +224,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
                 return Lattice.BOTTOM;
             }
         }
-        IrConstant folded = ConstantFolder.fold(instruction);
+        IrConstant folded = Constants.fold(instruction);
         return folded == null ? Lattice.BOTTOM : Lattice.of(folded);
     }
 
@@ -276,7 +278,7 @@ public class SparseConditionalConstantPropagation extends TransformPass {
             if (!reachable.contains(block) || !(block.getLast() instanceof BrInst br)) {
                 continue;
             }
-            Integer cond = ConstantFolder.intOf(br.getCond());
+            Integer cond = Constants.intOf(br.getCond());
             if (cond == null) {
                 continue;
             }
@@ -347,22 +349,33 @@ public class SparseConditionalConstantPropagation extends TransformPass {
             if (instr.getBlock() == null) {
                 continue;
             }
-            IrValue replacement = ConstantFolder.fold(instr);
+            IrValue replacement = Constants.fold(instr);
             if (replacement == null) {
-                replacement = ConstantFolder.simplify(instr);
+                replacement = Identities.simplify(instr);
             }
             if (replacement == null || replacement == instr) {
+                // 折不掉也化简不掉，再试规范化：把常量挪到右操作数。
+                // 这是**就地改写**，指令留着但形状变了，上面两条下一轮可能就够得着了。
+                if (Identities.canonicalize(instr)) {
+                    requeueUsers(worklist, instr);
+                    worklist.add(instr);
+                    changed = true;
+                }
                 continue;
             }
-            for (Use use : new ArrayList<>(instr.getUses())) {
-                if (use.getUser() instanceof IrInstruction user) {
-                    worklist.add(user);
-                }
-            }
+            requeueUsers(worklist, instr);
             instr.replaceAllUsesWith(replacement);
             instr.removeFromBlock();
             changed = true;
         }
         return changed;
+    }
+
+    private static void requeueUsers(Deque<IrInstruction> worklist, IrInstruction instr) {
+        for (Use use : new ArrayList<>(instr.getUses())) {
+            if (use.getUser() instanceof IrInstruction user) {
+                worklist.add(user);
+            }
+        }
     }
 }

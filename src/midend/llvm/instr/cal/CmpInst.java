@@ -68,6 +68,15 @@ public class CmpInst extends IrInstruction {
         return opType;
     }
 
+    /**
+     * 改写谓词。<b>只给规范化用</b>：交换两个操作数时必须同时把谓词翻个个儿
+     * （{@code 'a < x} 交换成 {@code x > 'a}），两者是一次原子改写的两半。
+     * 单独调用它就是把比较改成了另一个意思。
+     */
+    public void setOpType(OpType opType) {
+        this.opType = opType;
+    }
+
     public IrValue getLhs() {
         return getOperand(0);
     }

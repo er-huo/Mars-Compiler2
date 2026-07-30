@@ -19,6 +19,7 @@ import midend.llvm.type.IrType;
 import pass.analysis.AliasAnalysis;
 import pass.analysis.DominanceAnalysis;
 import pass.analysis.DominanceInfo;
+import pass.transform.algebra.Constants;
 import pass.tpass.TransformPass;
 
 import java.util.ArrayList;
@@ -173,7 +174,7 @@ public class GlobalValueNumbering extends TransformPass {
 
     private static Object operandKey(IrValue value) {
         return value instanceof IrConstant constant
-                ? ConstantFolder.valueKey(constant)
+                ? Constants.valueKey(constant)
                 : new Identity(value);
     }
 

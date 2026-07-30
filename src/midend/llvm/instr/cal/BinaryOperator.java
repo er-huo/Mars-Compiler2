@@ -8,6 +8,7 @@ import midend.llvm.type.IrType;
 public class BinaryOperator extends IrInstruction {
     public enum OpType {
         ADD, SUB, MUL, SDIV, SREM,
+        AND, OR,
         FADD, FSUB, FMUL, FDIV, FREM
     }
 

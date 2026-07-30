@@ -436,6 +436,10 @@ public class Translator {
                     case MUL -> RiscvBinary.BinaryType.MULW;
                     case SDIV -> RiscvBinary.BinaryType.DIVW;
                     case SREM -> RiscvBinary.BinaryType.REMW;
+                    // 位运算不需要 `w` 变体：i32 在寄存器里始终是符号扩展的，
+                    // 按位与/或的结果自然还是合法的符号扩展 i32。
+                    case AND -> RiscvBinary.BinaryType.AND;
+                    case OR -> RiscvBinary.BinaryType.OR;
                     default -> RiscvBinary.BinaryType.ADDW;
                 };
                 emit(new RiscvBinary(type, dst, lhs, rhs));

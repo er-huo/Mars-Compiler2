@@ -1,4 +1,4 @@
-package pass.transform;
+package pass.transform.algebra;
 
 import midend.llvm.IrValue;
 import midend.llvm.constant.IrConstant;
@@ -12,12 +12,22 @@ import midend.llvm.instr.cal.FptosiInst;
 import midend.llvm.instr.cal.SitofpInst;
 import midend.llvm.instr.cal.ZextInst;
 
-final class ConstantFolder {
+/**
+ * 全常量求值——把操作数全是常量的一条指令算成一个常量。
+ *
+ * <p><b>纯函数，不碰 IR。</b>SCCP 的格求值、{@link Identities}、{@link Polynomial}
+ * 都建立在它上面；GVN 只用其中的 {@link #valueKey}。
+ *
+ * <p>整数溢出按 Java 的 int 回绕处理，与 RV64 的 {@code addw}/{@code mulw} 一致，
+ * 因此不必特判。唯一保留的守卫是**除数为 0**——那不是化简的合法性守卫，
+ * 是编译器自己别抛异常。
+ */
+public final class Constants {
 
-    private ConstantFolder() {
+    private Constants() {
     }
 
-    static IrConstant fold(IrInstruction instruction) {
+    public static IrConstant fold(IrInstruction instruction) {
         if (instruction instanceof BinaryOperator binary) {
             return foldBinary(binary.getOpType(), binary.getLhs(), binary.getRhs());
         }
@@ -53,6 +63,8 @@ final class ConstantFolder {
                 case MUL -> IrIntValue.of(a * b);
                 case SDIV -> b == 0 ? null : IrIntValue.of(a / b);
                 case SREM -> b == 0 ? null : IrIntValue.of(a % b);
+                case AND -> IrIntValue.of(a & b);
+                case OR -> IrIntValue.of(a | b);
                 default -> null;
             };
         }
@@ -61,7 +73,6 @@ final class ConstantFolder {
         if (x == null || y == null) {
             return null;
         }
-
         Float result = switch (op) {
             case FADD -> x + y;
             case FSUB -> x - y;
@@ -96,8 +107,8 @@ final class ConstantFolder {
         }
         Float x = floatOf(lhs);
         Float y = floatOf(rhs);
-        if (x == null || y == null || Float.isNaN(x) || Float.isNaN(y)) {
-            return null;        // 含 NaN 的有序比较不折叠
+        if (x == null || y == null) {
+            return null;
         }
         Boolean result = switch (op) {
             case OEQ -> x.floatValue() == y.floatValue();
@@ -111,58 +122,7 @@ final class ConstantFolder {
         return result == null ? null : IrBoolValue.of(result ? 1 : 0);
     }
 
-    static IrValue simplify(IrInstruction instruction) {
-        if (instruction instanceof BinaryOperator binary) {
-            return simplifyBinary(binary);
-        }
-        if (instruction instanceof CmpInst cmp) {
-            return simplifyCmp(cmp);
-        }
-        return null;
-    }
-
-    private static IrValue simplifyBinary(BinaryOperator binary) {
-        IrValue lhs = binary.getLhs();
-        IrValue rhs = binary.getRhs();
-        Integer a = intOf(lhs);
-        Integer b = intOf(rhs);
-        return switch (binary.getOpType()) {
-            case ADD -> {
-                if (isInt(b, 0)) yield lhs;
-                yield isInt(a, 0) ? rhs : null;
-            }
-            case SUB -> {
-                if (isInt(b, 0)) yield lhs;
-                yield lhs == rhs ? IrIntValue.of(0) : null;      // x - x == 0
-            }
-            case MUL -> {
-                if (isInt(b, 1)) yield lhs;
-                if (isInt(a, 1)) yield rhs;
-                if (isInt(b, 0) || isInt(a, 0)) yield IrIntValue.of(0);
-                yield null;
-            }
-            case SDIV -> isInt(b, 1) ? lhs : null;
-            case SREM -> isInt(b, 1) ? IrIntValue.of(0) : null;
-            default -> null;                                       // 浮点一律不动
-        };
-    }
-
-    private static IrValue simplifyCmp(CmpInst cmp) {
-        if (cmp.getCmpType() != CmpInst.CmpType.ICMP || cmp.getLhs() != cmp.getRhs()) {
-            return null;
-        }
-        return switch (cmp.getOpType()) {
-            case EQ, SLE, SGE -> IrBoolValue.of(1);
-            case NE, SLT, SGT -> IrBoolValue.of(0);
-            default -> null;
-        };
-    }
-
-    private static boolean isInt(Integer value, int expected) {
-        return value != null && value == expected;
-    }
-
-    static Integer intOf(IrValue value) {
+    public static Integer intOf(IrValue value) {
         if (value instanceof IrIntValue intValue) {
             return intValue.getValue();
         }
@@ -172,11 +132,17 @@ final class ConstantFolder {
         return null;
     }
 
-    static Float floatOf(IrValue value) {
+    public static Float floatOf(IrValue value) {
         return value instanceof IrFloatValue floatValue ? floatValue.getValue() : null;
     }
 
-    static Object valueKey(IrConstant constant) {
+    /**
+     * 常量在哈希键里的表示：**按数值而非对象身份**。
+     *
+     * <p>GVN 与 SCCP 的格都靠它。写成对象身份会让 `add %a, 1` 与另一处的 `add %a, 1`
+     * 编不到一个号上——静默失效，不报错。
+     */
+    public static Object valueKey(IrConstant constant) {
         if (constant instanceof IrIntValue value) {
             return "i:" + value.getValue();
         }

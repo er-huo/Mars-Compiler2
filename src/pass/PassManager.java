@@ -5,6 +5,7 @@ import CLI.OptLevel;
 import midend.llvm.frame.IrModule;
 import pass.analysis.DominanceAnalysis;
 import pass.transform.CfgNormalize;
+import pass.transform.algebra.AlgebraicSimplify;
 import pass.transform.CodeSinking;
 import pass.transform.ConstantArgumentPropagation;
 import pass.transform.DeadCodeElimination;
@@ -72,6 +73,9 @@ public class PassManager {
         register(new CfgNormalize(module));
         DominanceAnalysis afterInlining = new DominanceAnalysis(module);
         register(afterInlining);
+        register(new GepSplit(module));
+        // 先把算术形状定下来，再让 GVN 收割重复子式、让 LSR 在最终形状上做强度削减
+        register(new AlgebraicSimplify(module));
         register(new GlobalValueNumbering(module, afterInlining));
         register(new SparseConditionalConstantPropagation(module));
 
