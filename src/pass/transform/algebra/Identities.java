@@ -86,7 +86,6 @@ public final class Identities {
         };
     }
 
-    /** {@code x + (y - x) → y}，两个方向都试。 */
     private static IrValue cancelInAdd(IrValue lhs, IrValue rhs) {
         IrValue result = subtrahendMatches(rhs, lhs);
         return result != null ? result : subtrahendMatches(lhs, rhs);
@@ -115,7 +114,6 @@ public final class Identities {
         return null;
     }
 
-    /** 两侧是同一个 SSA 值时，比较的结果是定的（浮点也一样，不设 NaN 守卫）。 */
     private static IrValue simplifyCmp(CmpInst cmp) {
         if (cmp.getLhs() != cmp.getRhs()) {
             return null;

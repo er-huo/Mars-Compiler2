@@ -176,21 +176,6 @@ public class DeclVisitor {
         }
     }
 
-    /**
-     * 小到这个规模的局部数组，初始化直接摊成直线 store，不生成置零循环。
-     *
-     * <p><b>两个理由，第二个更重要：</b>
-     * <ol>
-     *   <li>循环每轮除了那条 store，还要比较 / 自增 / 跳转，动态指令数约 4 倍于
-     *       直线展开（store 条数完全相同）。实测 {@code 03_sort} 因此 −17.8%。
-     *   <li><b>直线展开后每条 store 的下标都是常量</b>，数组元素才有机会被
-     *       store→load 转发、被标量替换（SROA）看穿。一个下标是变量的置零循环
-     *       等于把整个数组对这些分析<b>整体污染</b>——一条都别想折。
-     *       后续要做局部数组的 SSA 化，这是前置条件。
-     * </ol>
-     *
-     * <p>上限取 256：再大就函数体膨胀得不偿失，走循环。
-     */
     private static final int MAX_UNROLLED_ELEMENTS = 256;
 
     public static void storeValue(IrValue addr, IrValue value) {
@@ -210,7 +195,6 @@ public class DeclVisitor {
         varInitializer.storeValue(addr, new ArrayList<>());
     }
 
-    /** 按展平顺序逐个元素 store；下标由展平序号还原成各维下标。 */
     private static void storeFlat(IrValue addr, IrArrayType arrayType, ArrayList<IrValue> flat) {
         int dims = countDims(arrayType);
         int[] lengths = new int[dims];

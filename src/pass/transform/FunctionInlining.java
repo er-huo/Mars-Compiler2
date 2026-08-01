@@ -108,6 +108,9 @@ public class FunctionInlining extends TransformPass {
         Map<IrFunction, List<Site>> remaining = collectSites();
         for (IrFunction callee : candidates) {
             if (!isExternallyVisible(callee) && !remaining.containsKey(callee)) {
+                // 先断引用再摘除：否则它那些指令会永远挂在全局变量的 use 链上，
+                // 把「这个全局还被谁用着」的全模块判断带偏（见 dropAllReferences 的注释）
+                callee.dropAllReferences();
                 module.getFunctions().remove(callee);
             }
         }

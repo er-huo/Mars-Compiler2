@@ -1,6 +1,7 @@
 package midend.llvm.frame;
 
 import midend.llvm.IrValue;
+import midend.llvm.instr.IrInstruction;
 import midend.llvm.type.IrType;
 import midend.llvm.type.basic.IrVoidType;
 
@@ -19,6 +20,25 @@ public class IrFunction extends IrValue {
 
     public void setLibrary(boolean isLibrary) {
         this.isLibrary = isLibrary;
+    }
+
+    /**
+     * 把函数体里所有指令的操作数清空，断开它对外部值的引用。
+     *
+     * <p><b>删函数之前必须调用它</b>：只把函数从 {@code module} 的列表里摘掉，
+     * 它那些指令仍然挂在全局变量、常量的 use 链上。于是
+     * {@code AliasAnalysis.neverWritten}（看到一条早已死掉的 store 就判定"被写过"）、
+     * {@code GlobalLocalization}（以为全局还被别的函数用着）这些
+     * <b>靠 use 链做全模块判断</b>的分析会被幽灵引用永久误导。
+     */
+    public void dropAllReferences() {
+        for (IrBlock block : blocks) {
+            for (IrInstruction instruction : block.getInstructions()) {
+                for (int i = instruction.getOperandCount() - 1; i >= 0; i--) {
+                    instruction.setOperand(i, null);
+                }
+            }
+        }
     }
 
     public boolean isLibrary() {
